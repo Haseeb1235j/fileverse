@@ -1,0 +1,574 @@
+// FileVerse — Global Digital Products Marketplace
+// Prisma schema — production PostgreSQL.
+// For local SQLite dev, run: bun run db:sqlite (switches provider to sqlite temporarily)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Users & profiles
+// ---------------------------------------------------------------------------
+
+model Profile {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  fullName  String?
+  username  String?  @unique
+  avatarUrl String?
+  role      String   @default("buyer") // buyer | seller | admin
+  bio       String?
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sellerProfile     SellerProfile?
+  purchases         Purchase[]
+  reviews           Review[]
+  wishlists         Wishlist[]
+  copyrightClaims   CopyrightClaim[]
+  followingSellers  SellerFollower[]
+  reports           Report[]
+}
+
+model SellerProfile {
+  id                       String   @id @default(cuid())
+  userId                   String   @unique
+  user                     Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeName                String
+  storeSlug                String   @unique
+  storeDescription         String?
+  bio                      String?
+  profileImage             String?
+  logoUrl                  String?
+  bannerUrl                String?
+  bannerGradient           String?
+  country                  String?
+  socialLinks              String   @default("{}") // JSON
+  contactEmail             String?
+  sellerStatus             String   @default("active") // active | suspended
+  verificationStatus       String   @default("unverified") // unverified | pending | verified
+  rating                   Float    @default(0)
+  totalSales               Int      @default(0)
+  totalEarnings            Float    @default(0)
+  platformFeePercent       Float    @default(15)
+  stripeAccountId          String?
+  stripeOnboardingComplete Boolean  @default(false)
+  stripeChargesEnabled     Boolean  @default(false)
+  stripePayoutsEnabled     Boolean  @default(false)
+  stripeDetailsSubmitted   Boolean  @default(false)
+  stripeAccountStatus      String   @default("not_connected")
+  stripeLastSyncedAt       DateTime?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  products        Product[]
+  purchases       Purchase[]
+  payouts         Payout[]
+  payoutLogs      PayoutLog[]
+  sellerEarnings  SellerEarning[]
+  affiliateLinks  AffiliateLink[]
+  followers       SellerFollower[]
+  storefront      Storefront?
+  verifications   SellerVerification[]
+  trustScore      TrustScore?
+}
+
+model Storefront {
+  id             String   @id @default(cuid())
+  sellerId       String   @unique
+  seller         SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  customMessage  String?
+  announcement   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model SellerFollower {
+  id        String   @id @default(cuid())
+  sellerId  String
+  seller    SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  userId    String
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([sellerId, userId])
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  sellerId  String
+  userId    String
+  role      String   @default("editor")
+  createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Products & files
+// ---------------------------------------------------------------------------
+
+model Category {
+  id          String   @id
+  name        String
+  description String?
+  icon        String?
+  createdAt   DateTime @default(now())
+
+  products Product[]
+}
+
+model Product {
+  id                   String   @id @default(cuid())
+  sellerId             String
+  seller               SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  title                String
+  slug                 String   @unique
+  shortDescription     String?
+  description          String?
+  category             String?
+  categoryId           String?
+  categoryRel          Category? @relation(fields: [categoryId], references: [id])
+  productType          String?
+  price                Float    @default(0)
+  currency             String   @default("INR")
+  coverImageUrl        String?
+  previewUrl           String?
+  status               String   @default("draft") // draft | pending | approved | rejected | suspended
+  isFeatured           Boolean  @default(false)
+  isFree               Boolean  @default(false)
+  tags                 String   @default("[]") // JSON array
+  fileCount            Int      @default(0)
+  downloadCount        Int      @default(0)
+  salesCount           Int      @default(0)
+  ratingAverage        Float    @default(0)
+  ratingCount          Int      @default(0)
+  licenseType          String   @default("personal")
+  commercialUseAllowed Boolean  @default(false)
+  secureDownload       Boolean  @default(true)
+  licenseIncluded      Boolean  @default(true)
+  refundPolicy         String?
+
+  // ── Product Builder Studio fields ──
+  previewType          String?  // none | images | sample_text | sample_pdf | media | live_demo_url | readme
+  previewText          String?  // for sample_text / readme content
+  // previewUrl already exists above — reused for live_demo_url / media URL
+  previewImages        String   @default("[]") // JSON array of image URLs
+  previewFilePath      String?  // for sample_pdf / media file path
+  demoAvailable        Boolean  @default(false)
+  readmePreview        String?
+  coverGradient        String?
+  paidFileName         String?
+  paidFilePath         String?
+  paidFileSize         Int?
+  paidFileType         String?
+  listingQualityScore  Int      @default(0)
+
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  files        ProductFile[]
+  purchases    Purchase[]
+  reviews      Review[]
+  wishlists    Wishlist[]
+  reports      Report[]
+  affiliateLinks AffiliateLink[]
+  safetyReviews SafetyReview[]
+  duplicateChecks DuplicateCheck[]
+  contentActions ContentPolicyAction[]
+}
+
+model ProductFile {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sellerId    String?
+  fileName    String?
+  filePath    String?
+  mimeType    String?
+  fileSize    Int?
+  fileHash    String?
+  isPreview   Boolean   @default(false)
+  storageBucket String?
+  createdAt   DateTime  @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Purchases, payments, receipts
+// ---------------------------------------------------------------------------
+
+model Purchase {
+  id                  String   @id @default(cuid())
+  buyerId             String
+  buyer               Profile  @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  productId           String
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sellerId            String
+  seller              SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  amount              Float
+  currency            String   @default("INR")
+  platformFee         Float    @default(0)
+  sellerEarning       Float    @default(0)
+  paymentStatus       String   @default("pending") // pending | paid | refunded | disputed | failed
+  paymentProvider     String?
+  receiptId           String?
+  paymentReference    String?
+  stripeSessionId     String?  @unique
+  stripePaymentIntent String?
+  razorpayOrderId     String?  @unique  // idempotency: one purchase per order
+  razorpayPaymentId   String?           // for refund lookups
+  affiliateCode       String?
+  createdAt           DateTime @default(now())
+
+  refundRequest RefundRequest?
+  receipt       Receipt?
+  licenseKey    LicenseKey?
+  dispute       Dispute?
+}
+
+model Receipt {
+  id          String   @id @default(cuid())
+  purchaseId  String   @unique
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  receiptNo   String   @unique
+  buyerName   String?
+  sellerName  String?
+  productName String?
+  amount      Float
+  currency    String
+  platformFee Float
+  sellerEarning Float
+  createdAt   DateTime @default(now())
+}
+
+model LicenseKey {
+  id          String   @id @default(cuid())
+  purchaseId  String   @unique
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  key         String   @unique
+  productId   String
+  buyerId     String
+  licenseType String   @default("personal")
+  createdAt   DateTime @default(now())
+}
+
+model RefundRequest {
+  id          String   @id @default(cuid())
+  purchaseId  String   @unique
+  purchase    Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  buyerId     String
+  reason      String
+  details     String?
+  status      String   @default("open") // open | approved | rejected | processed
+  amount      Float?
+  adminNote   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Dispute {
+  id              String   @id @default(cuid())
+  purchaseId      String   @unique
+  purchase        Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  stripeDisputeId String?
+  reason          String?
+  status          String   @default("open") // open | won | lost | closed
+  amount          Float?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Seller finance
+// ---------------------------------------------------------------------------
+
+model SellerEarning {
+  id          String   @id @default(cuid())
+  sellerId    String
+  seller      SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  purchaseId  String?
+  grossAmount Float    @default(0)
+  platformFee Float    @default(0)
+  netAmount   Float    @default(0)
+  status      String   @default("available") // available | pending | paid | reversed | disputed
+  createdAt   DateTime @default(now())
+}
+
+model Payout {
+  id          String   @id @default(cuid())
+  sellerId    String
+  seller      SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  amount      Float
+  currency    String   @default("INR")
+  status      String   @default("pending") // pending | paid | failed
+  stripeTransferId String?
+  createdAt   DateTime @default(now())
+}
+
+model PayoutLog {
+  id          String   @id @default(cuid())
+  sellerId    String
+  seller      SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  amount      Float
+  status      String
+  reference   String?
+  note        String?
+  createdAt   DateTime @default(now())
+}
+
+model SellerInvoice {
+  id          String   @id @default(cuid())
+  sellerId    String
+  invoiceNo   String   @unique
+  periodStart DateTime
+  periodEnd   DateTime
+  grossSales  Float
+  platformFee Float
+  netAmount   Float
+  currency    String   @default("INR")
+  createdAt   DateTime @default(now())
+}
+
+model TaxRecord {
+  id          String   @id @default(cuid())
+  sellerId    String
+  year        Int
+  period      String?
+  grossSales  Float
+  platformFee Float
+  netAmount   Float
+  currency    String   @default("INR")
+  createdAt   DateTime @default(now())
+}
+
+model ExportLog {
+  id          String   @id @default(cuid())
+  adminId     String?
+  type        String
+  fileName    String
+  rowCount    Int      @default(0)
+  createdAt   DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Reviews, wishlists, reports
+// ---------------------------------------------------------------------------
+
+model Review {
+  id        String   @id @default(cuid())
+  buyerId   String
+  buyer     Profile  @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  buyerName String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String
+  user      Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Report {
+  id          String   @id @default(cuid())
+  reporterId  String
+  reporter    Profile  @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  reason      String
+  details     String?
+  status      String   @default("open")
+  createdAt   DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Affiliate
+// ---------------------------------------------------------------------------
+
+model AffiliateLink {
+  id                String   @id @default(cuid())
+  sellerId          String
+  seller            SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  code              String   @unique
+  commissionPercent Float    @default(10)
+  status            String   @default("active") // active | suspended
+  createdAt         DateTime @default(now())
+
+  clicks       AffiliateClick[]
+  conversions  AffiliateConversion[]
+  commissions  AffiliateCommission[]
+}
+
+model AffiliateClick {
+  id            String   @id @default(cuid())
+  affiliateLinkId String
+  link          AffiliateLink @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  visitorIp     String?
+  userAgent     String?
+  referrer      String?
+  createdAt     DateTime @default(now())
+}
+
+model AffiliateConversion {
+  id              String   @id @default(cuid())
+  affiliateLinkId String
+  link            AffiliateLink @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  purchaseId      String?
+  amount          Float
+  commission      Float
+  status          String   @default("pending") // pending | paid | reversed | held | cancelled
+  createdAt       DateTime @default(now())
+}
+
+model AffiliateCommission {
+  id              String   @id @default(cuid())
+  affiliateLinkId String
+  link            AffiliateLink @relation(fields: [affiliateLinkId], references: [id], onDelete: Cascade)
+  amount          Float
+  status          String   @default("pending")
+  createdAt       DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Trust & safety
+// ---------------------------------------------------------------------------
+
+model SafetyReview {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type        String   // missing_title | missing_description | missing_cover | suspicious_keyword | banned_category | duplicate | low_quality | too_many_links
+  severity    String   @default("low") // low | medium | high
+  notes       String?
+  status      String   @default("open") // open | resolved | dismissed
+  createdAt   DateTime @default(now())
+}
+
+model RiskSignal {
+  id          String   @id @default(cuid())
+  entityType  String   // seller | product | purchase
+  entityId    String
+  signalType  String
+  severity    String   @default("medium")
+  notes       String?
+  status      String   @default("open")
+  createdAt   DateTime @default(now())
+}
+
+model TrustScore {
+  id          String   @id @default(cuid())
+  sellerId    String   @unique
+  seller      SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  score       Float    @default(50)
+  refundRate  Float    @default(0)
+  disputeRate Float    @default(0)
+  reportRate  Float    @default(0)
+  updatedAt   DateTime @updatedAt
+}
+
+model CopyrightClaim {
+  id          String   @id @default(cuid())
+  claimantId  String
+  claimant    Profile  @relation(fields: [claimantId], references: [id], onDelete: Cascade)
+  productId   String
+  claimType   String
+  proofUrl    String?
+  details     String?
+  status      String   @default("open") // open | accepted | rejected | resolved
+  resolutionNote String?
+  createdAt   DateTime @default(now())
+}
+
+model DuplicateCheck {
+  id           String   @id @default(cuid())
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  similarity   Float
+  matchedTitle String?
+  matchedProductId String?
+  status       String   @default("open")
+  createdAt    DateTime @default(now())
+}
+
+model SellerVerification {
+  id          String   @id @default(cuid())
+  sellerId    String
+  seller      SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  type        String   // identity | address | tax | bank
+  status      String   @default("pending") // pending | approved | rejected
+  documentUrl String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContentPolicyAction {
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  action      String   // takedown | warn | restore
+  reason      String?
+  adminId     String?
+  createdAt   DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Platform ops
+// ---------------------------------------------------------------------------
+
+model ModerationLog {
+  id          String   @id @default(cuid())
+  adminId     String?
+  action      String
+  targetType  String
+  targetId    String?
+  reason      String?
+  metadata    String?
+  createdAt   DateTime @default(now())
+}
+
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  event       String
+  userId      String?
+  entityType  String?
+  entityId    String?
+  metadata    String?
+  createdAt   DateTime @default(now())
+}
+
+model PlatformSetting {
+  id                    String   @id @default(cuid())
+  key                   String   @unique
+  value                 String
+  updatedAt             DateTime @updatedAt
+}
+
+model DownloadLog {
+  id          String   @id @default(cuid())
+  buyerId     String?
+  productId   String?
+  purchaseId  String?
+  fileId      String?
+  licenseKey  String?
+  ipAddress   String?
+  userAgent   String?
+  downloadedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+}
