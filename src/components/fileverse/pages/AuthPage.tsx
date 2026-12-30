@@ -284,7 +284,7 @@ export function AuthPage({ mode, navigate }: Props) {
                   {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
-              {!isSignup && (
+              {!isSignup && DEMO_ROLES.length > 0 && (
                 <p className="text-xs text-muted-foreground mt-1.5">
                   Demo passwords: {DEMO_ROLES.map((r) => DEMO_LOGINS[r].password).join(' · ')}
                 </p>
@@ -379,7 +379,8 @@ export function AuthPage({ mode, navigate }: Props) {
             )}
           </motion.div>
 
-          {/* Demo accounts — one-click login */}
+          {/* Demo accounts, one-click login. Local development only. */}
+          {DEMO_ACCOUNTS.length > 0 && (
           <motion.div variants={rise} className="mt-8 pt-6 border-t border-border">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs text-muted-foreground uppercase tracking-wider">Quick demo login (1-click)</p>
@@ -420,6 +421,7 @@ export function AuthPage({ mode, navigate }: Props) {
               })}
             </div>
           </motion.div>
+          )}
         </motion.div>
       </div>
 

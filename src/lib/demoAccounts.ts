@@ -12,6 +12,6 @@ export const DEMO_ACCOUNTS = {
 
 export type DemoRole = keyof typeof DEMO_ACCOUNTS
 
-// The admin shortcut is for local development only.
+// The one-click logins are for local development only.
 export const DEMO_ROLES: DemoRole[] =
-  process.env.NODE_ENV === 'production' ? ['buyer', 'seller'] : ['buyer', 'seller', 'admin']
+  process.env.NODE_ENV === 'production' ? [] : ['buyer', 'seller', 'admin']

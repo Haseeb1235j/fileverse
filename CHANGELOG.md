@@ -8,6 +8,10 @@ Notable changes to FileVerse. The format follows [Keep a Changelog](https://keep
 
 - `npm run set-password -- <email>`, which sets a new password for an account from the terminal.
 
+### Changed
+
+- The sample logins on the sign-in page appear only in local development, not on a deployed site.
+
 ## [0.1.0] - 2026-12-30
 
 The first versioned release. `package.json` said 1.0.0 before this, but no version was ever released, and 0.1.0 describes the project's stage better.
