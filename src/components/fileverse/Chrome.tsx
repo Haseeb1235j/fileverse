@@ -1,5 +1,6 @@
 'use client'
 
+import { DEMO_STORE_SLUG } from '@/lib/demoAccounts'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -110,7 +111,7 @@ export function NavBar({ navigate, currentPath }: { navigate: (to: string) => vo
 
         <nav className="hidden md:flex items-center gap-1 flex-1">
           {navItem('/marketplace', 'Marketplace', <Search size={14} />)}
-          {navItem('/store/haseeb-digital-labs', 'Featured Store', <Store size={14} />)}
+          {navItem(`/store/${DEMO_STORE_SLUG}`, 'Sample Store', <Store size={14} />)}
           {profile && navItem('/buyer', 'Library', <ShoppingCart size={14} />)}
           {(profile?.role === 'seller' || seller) && navItem('/seller', 'Seller Dashboard', <LayoutDashboard size={14} />)}
           {profile?.role === 'admin' && navItem('/admin', 'Admin', <Shield size={14} />)}
@@ -136,7 +137,7 @@ export function NavBar({ navigate, currentPath }: { navigate: (to: string) => vo
                   </div>
                 </div>
                 {navItem('/marketplace', 'Marketplace', <Search size={14} />)}
-                {navItem('/store/haseeb-digital-labs', 'Featured Store', <Store size={14} />)}
+                {navItem(`/store/${DEMO_STORE_SLUG}`, 'Sample Store', <Store size={14} />)}
                 {profile && navItem('/buyer', 'My Library', <ShoppingCart size={14} />)}
                 {(profile?.role === 'seller' || seller) && navItem('/seller', 'Seller Dashboard', <LayoutDashboard size={14} />)}
                 {profile?.role === 'admin' && navItem('/admin', 'Admin Dashboard', <Shield size={14} />)}
@@ -220,7 +221,7 @@ export function Footer({ navigate }: { navigate: (to: string) => void }) {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><button onClick={() => navigate('/marketplace')} className="hover:text-foreground">Browse all</button></li>
             <li><button onClick={() => navigate('/marketplace?free=true')} className="hover:text-foreground">Free products</button></li>
-            <li><button onClick={() => navigate('/store/haseeb-digital-labs')} className="hover:text-foreground">Featured stores</button></li>
+            <li><button onClick={() => navigate(`/store/${DEMO_STORE_SLUG}`)} className="hover:text-foreground">Sample store</button></li>
           </ul>
         </div>
         <div>

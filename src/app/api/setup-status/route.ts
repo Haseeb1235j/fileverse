@@ -64,7 +64,7 @@ export async function GET(_req: NextRequest) {
       { path: '/', name: 'Landing' },
       { path: '/#/marketplace', name: 'Marketplace' },
       { path: '/#/product/sample', name: 'ProductDetails' },
-      { path: '/#/store/haseeb-digital-labs', name: 'Storefront' },
+      { path: '/#/store/fileverse-sample-store', name: 'Storefront' },
       { path: '/#/signin', name: 'Sign in' },
       { path: '/#/signup', name: 'Sign up' },
       { path: '/#/buyer', name: 'Buyer dashboard' },

@@ -57,7 +57,6 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
   const [editingProduct, setEditingProduct] = useState<Product | null>(null)
   const [stripeConnecting, setStripeConnecting] = useState(false)
   const [stripeSyncing, setStripeSyncing] = useState(false)
-  const [seeding, setSeeding] = useState(false)
   const [timedOut, setTimedOut] = useState(false)
   const [paymentMode, setPaymentMode] = useState<'demo' | 'stripe' | 'razorpay'>('demo')
 
@@ -345,27 +344,6 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
           <div className="flex justify-between mb-4 flex-wrap gap-2">
             <h3 className="font-semibold">Your products</h3>
             <div className="flex gap-2">
-              {/* Seed button — visible to all sellers in demo/dev mode, and to the main seller account in production */}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1"
-                  disabled={seeding}
-                  onClick={async () => {
-                    setSeeding(true)
-                    try {
-                      const res = await apiPost<{ created: number; skipped: number; message: string }>('/api/products/seed', {})
-                      toast({ title: 'Products seeded', description: res.message })
-                      load()
-                    } catch (e) {
-                      toast({ title: 'Seeding failed', description: e instanceof Error ? e.message : '', variant: 'destructive' })
-                    } finally {
-                      setSeeding(false)
-                    }
-                  }}
-                >
-                  <Sparkles size={14} /> {seeding ? 'Seeding…' : 'Seed My Products'}
-                </Button>
               <Button size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true) }} className="gap-1">
                 <Plus size={14} /> New product
               </Button>

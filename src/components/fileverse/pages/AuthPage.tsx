@@ -11,6 +11,7 @@ import { useAuth } from '@/components/providers/AuthProvider'
 import { useLoginAnim } from '@/lib/loginAnim'
 import { FileVerseMark } from '@/components/fileverse/FileVerseLogo'
 import type { Profile, SellerProfile } from '@/lib/types'
+import { DEMO_ACCOUNTS as DEMO_LOGINS, DEMO_ROLES } from '@/lib/demoAccounts'
 import {
   Sparkles, Mail, Lock, User as UserIcon, Store, AlertCircle, ArrowRight, KeyRound, Eye, EyeOff,
   ShieldCheck, Download, BadgeCheck, Star,
@@ -22,10 +23,10 @@ interface Props {
 }
 
 const DEMO_ACCOUNTS = [
-  { kind: 'buyer' as const, label: 'Buyer', email: 'buyer@fileverse.demo', color: 'from-sky-500 to-cyan-500', desc: 'Browse & buy products' },
-  { kind: 'seller' as const, label: 'Seller', email: 'haaseebrahman21@gmail.com', color: 'from-violet-500 to-fuchsia-500', desc: 'Haseeb Digital Labs store' },
-  { kind: 'admin' as const, label: 'Admin', email: 'admin@fileverse.demo', color: 'from-rose-500 to-amber-500', desc: 'Moderate the marketplace' },
-]
+  { kind: 'buyer' as const, label: 'Buyer', email: DEMO_LOGINS.buyer.email, color: 'from-sky-500 to-cyan-500', desc: 'Browse & buy products' },
+  { kind: 'seller' as const, label: 'Seller', email: DEMO_LOGINS.seller.email, color: 'from-violet-500 to-fuchsia-500', desc: 'Manage the sample store' },
+  { kind: 'admin' as const, label: 'Admin', email: DEMO_LOGINS.admin.email, color: 'from-rose-500 to-amber-500', desc: 'Moderate the marketplace' },
+].filter((acct) => DEMO_ROLES.includes(acct.kind))
 
 // Staggered entrance for the form column
 const stagger = {
@@ -101,7 +102,7 @@ export function AuthPage({ mode, navigate }: Props) {
     setError(null)
     // Pre-fill email so the user sees what account is being used
     setEmail(acct.email)
-    setPassword(acct.kind === 'buyer' ? 'buyer123' : acct.kind === 'seller' ? 'seller123' : 'admin123')
+    setPassword(DEMO_LOGINS[acct.kind].password)
     try {
       const result = await loginDemo(acct.kind)
       // The success animation serves as the success feedback (no toast needed)
@@ -285,7 +286,7 @@ export function AuthPage({ mode, navigate }: Props) {
               </div>
               {!isSignup && (
                 <p className="text-xs text-muted-foreground mt-1.5">
-                  Demo passwords: <code className="bg-white/5 px-1 rounded">buyer123</code> · <code className="bg-white/5 px-1 rounded">seller123</code> · <code className="bg-white/5 px-1 rounded">admin123</code>
+                  Demo passwords: {DEMO_ROLES.map((r) => DEMO_LOGINS[r].password).join(' · ')}
                 </p>
               )}
             </motion.div>

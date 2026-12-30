@@ -3,6 +3,7 @@
 // Wraps fetch calls to /api/auth/* and returns typed results.
 
 import type { Profile, SellerProfile } from './types'
+import { DEMO_ACCOUNTS, type DemoRole } from './demoAccounts'
 
 export interface AuthResult {
   profile: Profile
@@ -87,15 +88,9 @@ export async function resetPassword(email: string, newPassword: string): Promise
   return authFetch<AuthResult>('/api/auth/reset-password', { email: e, newPassword: p })
 }
 
-// One-click demo login — uses the known demo credentials.
-// NOTE: the demo seller is the real "Haseeb Digital Labs" account (double "aa" in the email).
-export async function loginDemo(role: 'buyer' | 'seller' | 'admin'): Promise<AuthResult> {
-  const creds = {
-    buyer: { email: 'buyer@fileverse.demo', password: 'buyer123' },
-    seller: { email: 'haaseebrahman21@gmail.com', password: 'seller123' },
-    admin: { email: 'admin@fileverse.demo', password: 'admin123' },
-  }[role]
-  return authFetch<AuthResult>('/api/auth/signin', creds)
+// One-click login with the accounts created by `npm run db:seed`.
+export async function loginDemo(role: DemoRole): Promise<AuthResult> {
+  return authFetch<AuthResult>('/api/auth/signin', DEMO_ACCOUNTS[role])
 }
 
 // Role-based destination route

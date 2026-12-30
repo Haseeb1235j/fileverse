@@ -6,33 +6,14 @@ import { cookies } from 'next/headers'
 import { db } from './db'
 import type { Profile, SellerProfile } from '@prisma/client'
 
+export { hashPassword, verifyPassword } from './password'
+
 const SESSION_COOKIE = 'fv_session'
 const SESSION_SECRET = process.env.SESSION_SECRET || 'fileverse-dev-secret-change-me'
 
 // Warn if using default secret in production
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
   console.warn('[SECURITY WARNING] SESSION_SECRET is not set. Using default dev secret in production is insecure.')
-}
-
-// ---------------------------------------------------------------------------
-// Password hashing (scrypt)
-// ---------------------------------------------------------------------------
-
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex')
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex')
-  return `${salt}:${hash}`
-}
-
-export function verifyPassword(password: string, stored: string): boolean {
-  try {
-    const [salt, hash] = stored.split(':')
-    if (!salt || !hash) return false
-    const computed = crypto.scryptSync(password, salt, 64).toString('hex')
-    return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(computed, 'hex'))
-  } catch {
-    return false
-  }
 }
 
 // ---------------------------------------------------------------------------
