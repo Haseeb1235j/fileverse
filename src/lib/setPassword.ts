@@ -4,7 +4,7 @@
 import { db } from './db'
 import { hashPassword } from './password'
 
-export const MIN_NEW_PASSWORD_LENGTH = 12
+export const MIN_NEW_PASSWORD_LENGTH = 9
 
 /** Returns what is wrong with the password, or null if it can be used. */
 export function describePasswordProblem(password: string): string | null {
