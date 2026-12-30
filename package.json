@@ -16,7 +16,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "set-password": "tsx --env-file-if-exists=.env scripts/set-password.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

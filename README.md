@@ -85,6 +85,7 @@ Already have a PostgreSQL server? Skip `db:start` and set `DATABASE_URL` in `.en
 | `npm run db:start` | Start the local PostgreSQL (data in `.data/`) |
 | `npm run db:push` | Apply `prisma/schema.prisma` to the database |
 | `npm run db:seed` | Add the sample data; safe to run again |
+| `npm run set-password -- someone@example.com` | Set a new password for an account, typed in the terminal |
 
 ## Environment variables
 
