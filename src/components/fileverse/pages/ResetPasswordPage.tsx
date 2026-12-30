@@ -192,8 +192,8 @@ export function ResetPasswordPage({ navigate }: { navigate: (to: string) => void
           </Badge>
           <h2 className="text-3xl font-bold leading-tight mb-4">Locked out? No problem.</h2>
           <p className="text-muted-foreground">
-            Reset your password in seconds. In demo mode there's no email verification —
-            in production we'd send a one-time reset link to your inbox.
+            Password reset works in local development only for now. The live site cannot
+            send the one-time email link it needs yet.
           </p>
         </div>
       </div>

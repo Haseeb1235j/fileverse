@@ -4,16 +4,23 @@
 import crypto from 'crypto'
 import { cookies } from 'next/headers'
 import { db } from './db'
+import { FriendlyError } from './errors'
 import type { Profile, SellerProfile } from '@prisma/client'
 
 export { hashPassword, verifyPassword } from './password'
 
 const SESSION_COOKIE = 'fv_session'
-const SESSION_SECRET = process.env.SESSION_SECRET || 'fileverse-dev-secret-change-me'
 
-// Warn if using default secret in production
-if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
-  console.warn('[SECURITY WARNING] SESSION_SECRET is not set. Using default dev secret in production is insecure.')
+// Anyone who knows the secret can sign in as anyone, so production must never
+// fall back to a value published in this repository.
+function sessionSecret(): string {
+  const secret = process.env.SESSION_SECRET
+  if (secret) return secret
+  if (process.env.NODE_ENV === 'production') {
+    console.error('[auth] SESSION_SECRET is not set. Sign-in is disabled until it is.')
+    throw new FriendlyError('AUTH_NOT_CONFIGURED', 'Sign-in is not set up on this site yet.', 503)
+  }
+  return 'fileverse-dev-secret-change-me'
 }
 
 // ---------------------------------------------------------------------------
@@ -31,7 +38,7 @@ export function signSession(payload: Omit<SessionPayload, 'exp'>): string {
   const exp = Date.now() + 1000 * 60 * 60 * 24 * 7 // 7 days
   const body: SessionPayload = { ...payload, exp }
   const json = Buffer.from(JSON.stringify(body)).toString('base64url')
-  const sig = crypto.createHmac('sha256', SESSION_SECRET).update(json).digest('hex')
+  const sig = crypto.createHmac('sha256', sessionSecret()).update(json).digest('hex')
   return `${json}.${sig}`
 }
 
@@ -39,8 +46,8 @@ export function verifySession(token: string | undefined | null): SessionPayload 
   if (!token) return null
   const [json, sig] = token.split('.')
   if (!json || !sig) return null
-  const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(json).digest('hex')
-  if (sig !== expectedSig) return null
+  const expectedSig = crypto.createHmac('sha256', sessionSecret()).update(json).digest('hex')
+  if (sig.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expectedSig))) return null
   try {
     const payload = JSON.parse(Buffer.from(json, 'base64url').toString()) as SessionPayload
     if (payload.exp < Date.now()) return null

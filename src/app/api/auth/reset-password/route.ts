@@ -5,10 +5,14 @@ import { errorResponse, jsonResponse, FriendlyError } from '@/lib/errors'
 
 export const runtime = 'nodejs'
 
-// Reset password for an existing account (demo mode — no email verification).
-// In production, this would send an email with a one-time reset link.
+// Reset a password without proving who you are: local development only.
+// Allowing this in production would let anyone take over any account by email
+// address. It needs an emailed one-time link first (see ROADMAP.md).
 export async function POST(req: NextRequest) {
   try {
+    if (process.env.NODE_ENV === 'production') {
+      throw new FriendlyError('RESET_UNAVAILABLE', 'Password reset is not available yet, because this site cannot send email.', 501)
+    }
     const body = await req.json().catch(() => ({}))
     const email = String(body.email || '').trim().toLowerCase()
     const newPassword = String(body.newPassword || '')

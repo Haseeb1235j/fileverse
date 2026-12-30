@@ -14,7 +14,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       where: { storeSlug: slug },
       include: {
         storefront: true,
-        user: { select: { fullName: true, email: true, avatarUrl: true } },
+        user: { select: { fullName: true, avatarUrl: true } },
         products: {
           where: { status: 'approved' },
           orderBy: { createdAt: 'desc' },
@@ -26,7 +26,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       throw new FriendlyError('STORE_SUSPENDED', 'This store is no longer available.', 410)
     }
 
-    const { products, ...seller } = sellerWithProducts
+    const { products, stripeAccountId: _account, ...seller } = sellerWithProducts
 
     return jsonResponse({
       seller,

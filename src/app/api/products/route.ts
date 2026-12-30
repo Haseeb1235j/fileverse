@@ -76,6 +76,20 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// Only an admin can publish. Whatever a seller asks for, a listing is either a
+// private draft or waiting for review.
+function statusForSave(requested: unknown, current: string | null, isAdmin: boolean): string {
+  const wanted = typeof requested === 'string' ? requested : null
+  if (isAdmin) {
+    const known = ['draft', 'pending', 'approved', 'rejected', 'suspended']
+    return wanted && known.includes(wanted) ? wanted : current ?? 'draft'
+  }
+  if (current === 'suspended') return 'suspended'
+  if (current === 'approved') return 'pending' // edited after approval: review again
+  if (wanted === null) return current ?? 'draft'
+  return wanted === 'draft' ? 'draft' : 'pending'
+}
+
 function safeParseTags(s: string | null): string[] {
   if (!s) return []
   try {
@@ -107,7 +121,7 @@ export async function POST(req: NextRequest) {
     const secureDownload = body.secureDownload !== false
     const licenseIncluded = body.licenseIncluded !== false
     const refundPolicy = body.refundPolicy ? String(body.refundPolicy) : null
-    const status = String(body.status || 'draft') as 'draft' | 'pending' | 'approved' | 'rejected' | 'suspended'
+    const status = statusForSave(body.status, null, profile.role === 'admin')
 
     // Product Builder Studio fields
     const previewType = body.previewType ? String(body.previewType) : null
@@ -298,17 +312,8 @@ export async function PATCH(req: NextRequest) {
     if ('tags' in body) data.tags = JSON.stringify(Array.isArray(body.tags) ? body.tags : [])
     if ('previewImages' in body) data.previewImages = JSON.stringify(Array.isArray(body.previewImages) ? body.previewImages : [])
     if ('demoAvailable' in body) data.demoAvailable = !!body.demoAvailable
-    if ('status' in body) {
-      const s = String(body.status)
-      if (['draft', 'pending', 'approved', 'rejected', 'suspended'].includes(s)) {
-        // Editing an approved product sends it back to pending for review
-        if (product.status === 'approved' && s !== 'approved') {
-          data.status = 'pending'
-        } else {
-          data.status = s
-        }
-      }
-    }
+    if ('price' in body) data.price = Math.max(0, Number(body.price) || 0)
+    data.status = statusForSave(body.status, product.status, profile.role === 'admin')
     if (typeof data.category === 'string') data.categoryId = data.category
 
     // Recompute listing quality score if relevant fields changed

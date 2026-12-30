@@ -6,6 +6,7 @@ import { generateReceiptNumber } from '@/lib/finance'
 import { generateLicenseKey } from '@/lib/license'
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics'
 import { isPaidFileAvailable } from '@/lib/storageService'
+import { getPaymentMode } from '@/lib/payments'
 
 export const runtime = 'nodejs'
 
@@ -48,6 +49,11 @@ export async function POST(req: NextRequest) {
     })
     if (!product) throw new FriendlyError('NOT_FOUND', 'Product not found.', 404)
     if (product.status !== 'approved') throw new FriendlyError('NOT_AVAILABLE', 'This product is not available for purchase.', 400)
+
+    // With real payments on, only a verified payment webhook may unlock a paid product.
+    if (product.price > 0 && getPaymentMode() !== 'demo') {
+      throw new FriendlyError('PAYMENT_REQUIRED', 'Please complete checkout to buy this product.', 402)
+    }
 
     if (product.seller.userId === profile.id) {
       throw new FriendlyError('OWN_PRODUCT', 'You cannot buy your own product.', 400)

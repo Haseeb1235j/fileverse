@@ -41,7 +41,10 @@ export async function GET(_req: NextRequest, { params }: Params) {
     // increment view
     await trackEvent({ event: AnalyticsEvents.PRODUCT_VIEW, entityType: 'product', entityId: product.id })
 
-    return jsonResponse({ product, related, sellerStripeReady, sellerStripeStatus })
+    // Public response: leave out the seller's payment account and private file paths
+    const { stripeAccountId: _account, ...seller } = product.seller
+    const files = product.files.map(({ filePath: _path, ...file }) => file)
+    return jsonResponse({ product: { ...product, seller, files }, related, sellerStripeReady, sellerStripeStatus })
   } catch (e) {
     return errorResponse(e)
   }
