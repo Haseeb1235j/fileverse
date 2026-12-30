@@ -11,6 +11,7 @@ import {
 } from '@/lib/safety'
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics'
 import { isPathOwnedBySeller } from '@/lib/storageService'
+import { resolveCategoryId } from '@/lib/categoryStore'
 
 export const runtime = 'nodejs'
 
@@ -151,6 +152,8 @@ export async function POST(req: NextRequest) {
     const links = countExternalLinks(description)
     if (links > 5) throw new FriendlyError('TOO_MANY_LINKS', 'Description contains too many external links.', 400)
 
+    const categoryId = await resolveCategoryId(category)
+
     const existing = await db.product.findMany({ where: { sellerId: seller.id }, select: { title: true } })
     const dup = detectDuplicateProduct({ title }, existing)
     if (dup.isDuplicate) {
@@ -177,7 +180,7 @@ export async function POST(req: NextRequest) {
         shortDescription,
         description,
         category,
-        categoryId: category,
+        categoryId,
         productType,
         price: isFree ? 0 : price,
         isFree,
@@ -315,7 +318,7 @@ export async function PATCH(req: NextRequest) {
     if ('price' in body) data.price = Math.max(0, Number(body.price) || 0)
     if (data.isFree) data.price = 0
     data.status = statusForSave(body.status, product.status, profile.role === 'admin')
-    if (typeof data.category === 'string') data.categoryId = data.category
+    if (typeof data.category === 'string') data.categoryId = await resolveCategoryId(data.category)
 
     // Recompute listing quality score if relevant fields changed
     const merged = { ...product, ...data } as Record<string, unknown>
