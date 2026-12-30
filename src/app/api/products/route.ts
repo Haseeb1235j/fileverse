@@ -286,7 +286,7 @@ export async function PATCH(req: NextRequest) {
     const id = String(body.id || '')
     if (!id) throw new FriendlyError('MISSING_ID', 'Product id required.', 400)
 
-    const product = await db.product.findUnique({ where: { id } })
+    const product = await db.product.findUnique({ where: { id }, omit: { paidFilePath: false } })
     if (!product) throw new FriendlyError('NOT_FOUND', 'Product not found.', 404)
     if (product.sellerId !== seller.id && profile.role !== 'admin') {
       throw new FriendlyError('FORBIDDEN', 'Not your product.', 403)
@@ -335,7 +335,7 @@ export async function PATCH(req: NextRequest) {
       hasPaidFile: !!merged.paidFilePath,
     })
 
-    const updated = await db.product.update({ where: { id }, data })
+    const updated = await db.product.update({ where: { id }, data, omit: { paidFilePath: false } })
 
     // Keep the downloadable ProductFile record in sync when a paid file is
     // attached during an edit (POST creates it on first save; PATCH must too,

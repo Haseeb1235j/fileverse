@@ -17,6 +17,7 @@ export async function GET() {
       db.product.findMany({
         where: { sellerId: seller.id },
         orderBy: { createdAt: 'desc' },
+        omit: { paidFilePath: false }, // needed to edit a product
       }),
       db.sellerEarning.findMany({
         where: { sellerId: seller.id },
