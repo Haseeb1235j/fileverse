@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { errorResponse, jsonResponse, FriendlyError } from '@/lib/errors'
 import { getCurrentUser } from '@/lib/auth'
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics'
+import { getPaymentMode } from '@/lib/payments'
 
 export const runtime = 'nodejs'
 
@@ -35,7 +36,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
     })
 
     // Seller Stripe readiness (safe to expose — no account IDs or secrets)
-    const sellerStripeReady = !!(product.seller?.stripeChargesEnabled && product.seller?.stripeAccountId)
+    // Only Stripe mode needs it: demo and Razorpay purchases do not use the seller's account
+    const sellerStripeReady = getPaymentMode() !== 'stripe' || !!(product.seller?.stripeChargesEnabled && product.seller?.stripeAccountId)
     const sellerStripeStatus = product.seller?.stripeAccountStatus || 'not_connected'
 
     // increment view

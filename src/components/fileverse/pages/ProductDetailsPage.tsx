@@ -127,7 +127,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
       const cfg = await apiGet<{ mode: 'demo' | 'stripe' | 'razorpay'; razorpayKeyId: string | null }>('/api/payment-config')
 
       // ── Razorpay (India) — modal + webhook-verified unlock ──
-      if (cfg.mode === 'razorpay') {
+      if (cfg.mode === 'razorpay' && !product!.isFree) {
         const order = await apiPost<{
           orderId: string; amount: number; currency: string; keyId: string
           productTitle: string; buyerEmail: string; buyerName: string
@@ -159,7 +159,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
       }
 
       // ── Stripe ──
-      if (cfg.mode === 'stripe') {
+      if (cfg.mode === 'stripe' && !product!.isFree) {
         const checkoutRes = await fetch('/api/checkout/create-session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -174,7 +174,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
         throw new Error(checkoutData.error || 'Could not start checkout.')
       }
 
-      // ── Demo — simulated purchase, no real money ──
+      // ── Free product, or demo mode — no money involved ──
       await apiPost('/api/purchases', { productId: product!.id, affiliateCode })
       toast({ title: 'Purchase complete!', description: 'Added to your library.' })
       setPurchased(true)

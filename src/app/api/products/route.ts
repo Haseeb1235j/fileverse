@@ -313,6 +313,7 @@ export async function PATCH(req: NextRequest) {
     if ('previewImages' in body) data.previewImages = JSON.stringify(Array.isArray(body.previewImages) ? body.previewImages : [])
     if ('demoAvailable' in body) data.demoAvailable = !!body.demoAvailable
     if ('price' in body) data.price = Math.max(0, Number(body.price) || 0)
+    if (data.isFree) data.price = 0
     data.status = statusForSave(body.status, product.status, profile.role === 'admin')
     if (typeof data.category === 'string') data.categoryId = data.category
 
