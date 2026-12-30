@@ -11,6 +11,7 @@ Notable changes to FileVerse. The format follows [Keep a Changelog](https://keep
 ### Changed
 
 - The sample logins on the sign-in page appear only in local development, not on a deployed site.
+- The menu's "Sample Store" link is now "Featured Store" and opens the active store with the most approved products. It was broken on sites without the sample data.
 
 ## [0.1.0] - 2026-12-30
 

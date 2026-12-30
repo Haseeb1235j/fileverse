@@ -31,6 +31,7 @@ export async function GET() {
       '/api/categories',
       '/api/setup-status',
       '/api/stats',
+      '/api/featured-store',
       '/api/analytics',
       '/api/admin/overview',
       '/api/admin/moderation',

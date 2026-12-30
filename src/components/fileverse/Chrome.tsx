@@ -1,6 +1,6 @@
 'use client'
 
-import { DEMO_STORE_SLUG } from '@/lib/demoAccounts'
+import { useFeaturedStorePath } from '@/lib/useFeaturedStorePath'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -66,6 +66,7 @@ export function ThemeSwitcher() {
 
 export function NavBar({ navigate, currentPath }: { navigate: (to: string) => void; currentPath: string }) {
   const { profile, seller, signOut } = useAuth()
+  const storePath = useFeaturedStorePath()
   const [open, setOpen] = useState(false)
 
   const go = (path: string) => {
@@ -111,7 +112,7 @@ export function NavBar({ navigate, currentPath }: { navigate: (to: string) => vo
 
         <nav className="hidden md:flex items-center gap-1 flex-1">
           {navItem('/marketplace', 'Marketplace', <Search size={14} />)}
-          {navItem(`/store/${DEMO_STORE_SLUG}`, 'Sample Store', <Store size={14} />)}
+          {storePath && navItem(storePath, 'Featured Store', <Store size={14} />)}
           {profile && navItem('/buyer', 'Library', <ShoppingCart size={14} />)}
           {(profile?.role === 'seller' || seller) && navItem('/seller', 'Seller Dashboard', <LayoutDashboard size={14} />)}
           {profile?.role === 'admin' && navItem('/admin', 'Admin', <Shield size={14} />)}
@@ -137,7 +138,7 @@ export function NavBar({ navigate, currentPath }: { navigate: (to: string) => vo
                   </div>
                 </div>
                 {navItem('/marketplace', 'Marketplace', <Search size={14} />)}
-                {navItem(`/store/${DEMO_STORE_SLUG}`, 'Sample Store', <Store size={14} />)}
+                {storePath && navItem(storePath, 'Featured Store', <Store size={14} />)}
                 {profile && navItem('/buyer', 'My Library', <ShoppingCart size={14} />)}
                 {(profile?.role === 'seller' || seller) && navItem('/seller', 'Seller Dashboard', <LayoutDashboard size={14} />)}
                 {profile?.role === 'admin' && navItem('/admin', 'Admin Dashboard', <Shield size={14} />)}
@@ -202,6 +203,7 @@ export function NavBar({ navigate, currentPath }: { navigate: (to: string) => vo
 }
 
 export function Footer({ navigate }: { navigate: (to: string) => void }) {
+  const storePath = useFeaturedStorePath()
   return (
     <footer className="border-t border-border mt-16">
       <div className="max-w-7xl mx-auto px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -221,7 +223,7 @@ export function Footer({ navigate }: { navigate: (to: string) => void }) {
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><button onClick={() => navigate('/marketplace')} className="hover:text-foreground">Browse all</button></li>
             <li><button onClick={() => navigate('/marketplace?free=true')} className="hover:text-foreground">Free products</button></li>
-            <li><button onClick={() => navigate(`/store/${DEMO_STORE_SLUG}`)} className="hover:text-foreground">Sample store</button></li>
+            {storePath && <li><button onClick={() => navigate(storePath)} className="hover:text-foreground">Featured store</button></li>}
           </ul>
         </div>
         <div>
