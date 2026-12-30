@@ -65,7 +65,7 @@ export function MarketplacePage({ navigate, initialQuery = {} }: Props) {
       setProducts(data.products)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load products')
-      setProducts([])
+      setProducts(null) // unknown, which is not the same as "no products"
     }
   }
 
@@ -146,7 +146,7 @@ export function MarketplacePage({ navigate, initialQuery = {} }: Props) {
       {/* ── Toolbar: count + applied chips · sort · filters ── */}
       <div className="flex items-start justify-between gap-3 mb-5 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap min-h-[2.25rem]">
-          <p className="text-sm font-medium">{products ? `${products.length} result${products.length === 1 ? '' : 's'}` : 'Loading…'}</p>
+          <p className="text-sm font-medium">{products ? `${products.length} result${products.length === 1 ? '' : 's'}` : error ? 'Products unavailable' : 'Loading…'}</p>
           {chips.map((ch) => (
             <button
               key={ch.key}
@@ -238,7 +238,7 @@ export function MarketplacePage({ navigate, initialQuery = {} }: Props) {
               <Button size="sm" variant="ghost" onClick={fetchProducts}>Retry</Button>
             </div>
           )}
-          {!products ? (
+          {error ? null : !products ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
               {Array.from({ length: 6 }).map((_, i) => <ProductCardSkeleton key={i} />)}
             </div>

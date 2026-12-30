@@ -5,14 +5,14 @@ import { motion, useScroll, useTransform, useInView, animate } from 'framer-moti
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { FeaturedProductCard, FeaturedProductCardSkeleton, Stars } from '@/components/fileverse/shared'
+import { ErrorState, FeaturedProductCard, FeaturedProductCardSkeleton, Stars } from '@/components/fileverse/shared'
 import { RainOverlay } from '@/components/fileverse/RainOverlay'
 import { apiGet } from '@/lib/apiClient'
 import type { Product } from '@/lib/types'
 import {
   Sparkles, Store, ShieldCheck, CreditCard, Rocket, Users,
   FileText, Code, Palette, Briefcase, GraduationCap, ArrowRight, Quote,
-  Download, Star, BadgeCheck, TrendingUp,
+  Download, Star, BadgeCheck, TrendingUp, Package,
 } from 'lucide-react'
 import { CATEGORIES } from '@/lib/categories'
 
@@ -26,6 +26,13 @@ import { CATEGORIES } from '@/lib/categories'
    ═══════════════════════════════════════════════════════════════════════ */
 
 type Role = 'both' | 'buyer' | 'seller'
+
+interface MarketplaceStats {
+  products: number
+  sellers: number
+  sales: number
+  averageRating: number | null
+}
 
 const ROLE_CONTENT: Record<Role, {
   pill: string
@@ -303,13 +310,22 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
 
 export function LandingPage({ navigate }: { navigate: (to: string) => void }) {
   const [featured, setFeatured] = useState<Product[] | null>(null)
+  const [featuredError, setFeaturedError] = useState<string | null>(null)
+  const [stats, setStats] = useState<MarketplaceStats | null>(null)
   const [role, setRole] = useState<Role>('both')
   const [userPicked, setUserPicked] = useState(false)
 
-  useEffect(() => {
+  const loadFeatured = () => {
+    setFeatured(null)
+    setFeaturedError(null)
     apiGet<{ products: Product[] }>('/api/products/featured')
       .then((d) => setFeatured(d.products))
-      .catch(() => setFeatured([]))
+      .catch((e) => setFeaturedError(e instanceof Error ? e.message : 'Could not load products.'))
+  }
+
+  useEffect(() => {
+    loadFeatured()
+    apiGet<MarketplaceStats>('/api/stats').then(setStats).catch(() => setStats(null))
   }, [])
 
   // Auto-cycle audiences until the visitor chooses one
@@ -494,7 +510,9 @@ export function LandingPage({ navigate }: { navigate: (to: string) => void }) {
           </div>
         </Reveal>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {!featured
+          {featuredError
+            ? <div className="col-span-full"><ErrorState message={featuredError} onRetry={loadFeatured} /></div>
+            : !featured
             ? Array.from({ length: 4 }).map((_, i) => <FeaturedProductCardSkeleton key={i} />)
             : featured.length === 0
               ? <p className="text-muted-foreground col-span-full text-center py-12">No featured products yet.</p>
@@ -543,10 +561,10 @@ export function LandingPage({ navigate }: { navigate: (to: string) => void }) {
                 </Button>
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <Tilt><StatTile label="Gross sales" value={<CountUp value={38450} prefix="₹" />} icon={<CreditCard size={18} />} accent="violet" /></Tilt>
-                <Tilt><StatTile label="Total sales" value={<CountUp value={128} />} icon={<Rocket size={18} />} accent="cyan" /></Tilt>
-                <Tilt><StatTile label="Avg rating" value={<><CountUp value={4.7} decimals={1} /> ★</>} icon={<Sparkles size={18} />} accent="emerald" /></Tilt>
-                <Tilt><StatTile label="Trust score" value={<CountUp value={82} suffix="/100" />} icon={<ShieldCheck size={18} />} accent="amber" /></Tilt>
+                <Tilt><StatTile label="Products live" value={stats ? <CountUp value={stats.products} /> : '—'} icon={<Package size={18} />} accent="violet" /></Tilt>
+                <Tilt><StatTile label="Total sales" value={stats ? <CountUp value={stats.sales} /> : '—'} icon={<Rocket size={18} />} accent="cyan" /></Tilt>
+                <Tilt><StatTile label="Avg rating" value={stats?.averageRating ? <><CountUp value={stats.averageRating} decimals={1} /> ★</> : '—'} icon={<Sparkles size={18} />} accent="emerald" /></Tilt>
+                <Tilt><StatTile label="Active sellers" value={stats ? <CountUp value={stats.sellers} /> : '—'} icon={<Store size={18} />} accent="amber" /></Tilt>
               </div>
             </div>
           </Card>

@@ -3,6 +3,7 @@ import { getStorageMode, isStorageConfigured } from '@/lib/storageService'
 import { isStripeConfigured } from '@/lib/stripeService'
 import { getPaymentMode } from '@/lib/payments'
 import { isRazorpayConfigured } from '@/lib/razorpayService'
+import { describeDatabaseConfigProblem } from '@/lib/databaseConfig'
 
 export const runtime = 'nodejs'
 
@@ -15,7 +16,10 @@ export async function GET() {
     await db.profile.count()
     dbOk = true
   } catch (e) {
-    dbError = e instanceof Error ? e.message : 'Unknown DB error'
+    // The raw message contains host names: keep it in the server logs.
+    console.error('[health] database check failed', e)
+    dbError = describeDatabaseConfigProblem(process.env.DATABASE_URL, !!process.env.VERCEL)
+      ?? 'The database is configured but could not be queried. Check the credentials, that it is running, and that the schema was pushed.'
   }
 
   const latency = Date.now() - start
@@ -24,7 +28,7 @@ export async function GET() {
     status: dbOk ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
-    mode: process.env.PAYMENT_MODE === 'live' ? 'production' : 'demo',
+    mode: getPaymentMode() === 'demo' ? 'demo' : 'production',
     database: {
       connected: dbOk,
       latency: `${latency}ms`,

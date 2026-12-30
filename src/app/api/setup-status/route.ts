@@ -47,7 +47,7 @@ export async function GET(_req: NextRequest) {
     for (const t of REQUIRED_TABLES) {
       try {
         // small hit per table (dynamic model access)
-        await (db as unknown as Record<string, { count: () => Promise<number> }>)[t].count()
+        await (db as unknown as Record<string, { count: () => Promise<number> }>)[t.charAt(0).toLowerCase() + t.slice(1)].count()
         tableChecks.push({ name: t, ok: true })
       } catch {
         tableChecks.push({ name: t, ok: false })
@@ -80,7 +80,7 @@ export async function GET(_req: NextRequest) {
 
     return jsonResponse({
       mode: 'demo',
-      supabase: { url: false, anonKey: false, configured: false, note: 'Demo/local mode active. Supabase URL & anon key not configured. App persists to local SQLite via Prisma.' },
+      supabase: { url: false, anonKey: false, configured: false, note: 'Demo/local mode active. Supabase URL & anon key not configured. Data is stored in PostgreSQL via Prisma.' },
       tables: tableChecks,
       storageBuckets: STORAGE_BUCKETS,
       edgeFunctions: EDGE_FUNCTIONS.map((name) => ({ name, status: 'mapped-to-api-route' })),
