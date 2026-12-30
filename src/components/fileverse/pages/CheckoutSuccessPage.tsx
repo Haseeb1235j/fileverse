@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { CheckCircle2, RefreshCw, ArrowRight, AlertCircle } from 'lucide-react'
 import { apiGet } from '@/lib/apiClient'
+import { useMoments } from '@/lib/moments'
 import type { Purchase } from '@/lib/types'
 
 export function CheckoutSuccessPage({ navigate, query }: { navigate: (to: string) => void; query: Record<string, string> }) {
@@ -28,6 +29,7 @@ export function CheckoutSuccessPage({ navigate, query }: { navigate: (to: string
         const found = data.purchases.find((p) => p.stripeSessionId === sessionId)
         if (found && !cancelled) {
           setStatus('success')
+          useMoments.getState().show({ kind: 'bought', title: 'It’s yours!', text: 'Your file is in your library, ready to download.', to: '/buyer' })
           return
         }
         // Not found yet — retry up to 10 times (10 seconds)

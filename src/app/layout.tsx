@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { Dela_Gothic_One, Onest } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { PwaRegister } from "@/components/providers/PwaRegister";
 
+const display = Dela_Gothic_One({ weight: "400", subsets: ["latin"], variable: "--font-display" });
+const body = Onest({ subsets: ["latin"], variable: "--font-body" });
+
 export const metadata: Metadata = {
   title: "FileVerse — Global Digital Products Marketplace",
   description:
-    "FileVerse is a premium global marketplace for digital products: templates, prompts, ebooks, code kits, courses, and more. Sell and buy securely with Stripe Connect, affiliate programs, and trust & safety built in.",
+    "FileVerse is a marketplace for digital products: templates, prompts, ebooks, code kits and more. Open a store, sell your files, and give buyers a receipt, a license and a private download link.",
   keywords: [
     "digital marketplace",
     "sell digital products",
@@ -40,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a1a",
+  themeColor: "#a5daf0",
   width: "device-width",
   initialScale: 1,
 };
@@ -51,20 +55,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className="dark theme-purple-dark">
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable}`}>
       <head>
         {/* Apply the saved theme BEFORE first paint to avoid a flash of the wrong theme */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               try {
-                var themes = ['theme-purple-dark','theme-rose-dark','theme-green-dark','theme-amber-dark','theme-light','theme-green-light'];
-                var t = localStorage.getItem('fv-theme');
-                if (!t || themes.indexOf(t) === -1) t = 'theme-purple-dark';
-                var c = document.documentElement.classList;
-                themes.forEach(function(x){ c.remove(x) });
-                c.add(t);
-                if (t === 'theme-light' || t === 'theme-green-light') { c.remove('dark') } else { c.add('dark') }
+                if (localStorage.getItem('fv-theme') === 'night') document.documentElement.classList.add('theme-night', 'dark');
               } catch (e) {}
             `,
           }}

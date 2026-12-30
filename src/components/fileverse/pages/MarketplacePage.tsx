@@ -107,17 +107,11 @@ export function MarketplacePage({ navigate, initialQuery = {} }: Props) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       {/* ── Header band ── */}
-      <div className="relative overflow-hidden rounded-3xl border border-white/10 glass-card p-7 sm:p-10 mb-6">
-        <div className="absolute -top-28 -right-20 w-80 h-80 rounded-full blur-3xl pointer-events-none fv-pulse-glow" style={{ background: 'var(--fv-aura-1)' }} />
-        <div className="absolute -bottom-28 -left-20 w-80 h-80 rounded-full blur-3xl pointer-events-none fv-pulse-glow" style={{ background: 'var(--fv-aura-2)', animationDelay: '1.5s' }} />
-        <div className="relative">
-          <div className="inline-flex items-center gap-2.5 text-[11px] font-semibold text-primary/80 uppercase tracking-[0.22em] mb-3">
-            <span className="h-px w-6 bg-gradient-to-r from-transparent to-primary/60" />
-            Curated marketplace
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Discover premium digital products</h1>
-          <p className="text-muted-foreground mt-2 max-w-xl leading-relaxed">
-            Templates, AI prompts, code kits, ebooks and more — reviewed, licensed, and ready to download.
+      <div className="mb-8 pt-6">
+        <div>
+          <h1 className="text-4xl sm:text-6xl">Find your next file</h1>
+          <p className="text-muted-foreground mt-3 text-lg max-w-xl">
+            Templates, prompts, code kits and more, ready to download.
           </p>
           <div className="mt-6">
             <MarketplaceSearch
@@ -127,16 +121,11 @@ export function MarketplacePage({ navigate, initialQuery = {} }: Props) {
               onPickCategory={(id) => setCategory(id)}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><Package size={13} /> {products ? products.length : '—'} products live</span>
-            <span className="inline-flex items-center gap-1.5"><Sparkles size={13} className="text-violet-400" /> {CATEGORIES.length} categories</span>
-            <span className="inline-flex items-center gap-1.5"><ShieldCheck size={13} className="text-emerald-400" /> Secure, licensed downloads</span>
-          </div>
         </div>
       </div>
 
       {/* ── Quick category pills ── */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-6 fv-scroll">
+      <div className="flex items-center gap-2 overflow-x-auto mb-6 py-1 fv-scroll-hidden">
         <CatPill active={category === 'all'} onClick={() => setCategory('all')}>All</CatPill>
         {quickCats.map((c) => (
           <CatPill key={c.id} active={category === c.id} onClick={() => setCategory(c.id)}>{c.name}</CatPill>
@@ -275,8 +264,8 @@ function CatPill({ active, onClick, children }: { active: boolean; onClick: () =
       onClick={onClick}
       className={`whitespace-nowrap px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${
         active
-          ? 'fv-gradient-primary text-white border-0'
-          : 'glass border border-white/10 text-muted-foreground hover:text-foreground hover:border-primary/30'
+          ? 'fv-gradient-primary border-0'
+          : 'glass border border-foreground/10 text-muted-foreground hover:text-foreground hover:border-primary/30'
       }`}
     >
       {children}
@@ -286,7 +275,7 @@ function CatPill({ active, onClick, children }: { active: boolean; onClick: () =
 
 function FilterBlock({ label, children, last }: { label: string; children: React.ReactNode; last?: boolean }) {
   return (
-    <div className={`${last ? '' : 'border-b border-white/[0.06] pb-5 mb-5'}`}>
+    <div className={`${last ? '' : 'border-b border-foreground/[0.06] pb-5 mb-5'}`}>
       <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 mb-2.5 block">{label}</Label>
       {children}
     </div>

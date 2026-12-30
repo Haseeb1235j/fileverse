@@ -40,7 +40,7 @@ export function useRouter() {
   const navigate = useCallback((to: string) => {
     if (!to.startsWith('#')) to = `#${to.startsWith('/') ? '' : '/'}${to}`
     window.location.hash = to
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }, [])
 
   return { route, navigate }

@@ -20,6 +20,9 @@ import { apiPost, apiPatch, parseTags } from '@/lib/apiClient'
 import { uploadProductAsset } from '@/lib/uploadClient'
 import { CATEGORIES, getCategoryName } from '@/lib/categories'
 import { formatMoney } from '@/lib/finance'
+import { BOX_PAINTS, getBoxPaint, getCoverImage, paintToCover } from '@/lib/boxPaint'
+import { useMoments } from '@/lib/moments'
+import { LiveBox } from '@/components/fileverse/LiveBox'
 import type { Product } from '@/lib/types'
 import {
   Plus, Save, Send, X, Lock, FileText, Sparkles, CheckCircle2, AlertCircle,
@@ -67,16 +70,6 @@ const DEMO_SUGGESTIONS: Record<string, string> = {
   other: 'Best demo: add screenshots or a short description of what buyers get.',
 }
 
-const COVER_GRADIENTS = [
-  'linear-gradient(135deg,#7c3aed 0%,#4f46e5 100%)',
-  'linear-gradient(135deg,#0891b2 0%,#0e7490 100%)',
-  'linear-gradient(135deg,#db2777 0%,#9333ea 100%)',
-  'linear-gradient(135deg,#16a34a 0%,#0891b2 100%)',
-  'linear-gradient(135deg,#f59e0b 0%,#dc2626 100%)',
-  'linear-gradient(135deg,#0ea5e9 0%,#22d3ee 100%)',
-  'linear-gradient(135deg,#9333ea 0%,#6d28d9 100%)',
-]
-
 interface Props {
   onClose: () => void
   onSaved: () => void
@@ -105,9 +98,11 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
   const [price, setPrice] = useState(editingProduct?.price || 199)
   const [isFree, setIsFree] = useState(editingProduct?.isFree || false)
   const [tags, setTags] = useState(editingProduct ? parseTags(editingProduct.tags).join(', ') : '')
-  const [coverGradient, setCoverGradient] = useState(editingProduct?.coverGradient || COVER_GRADIENTS[0])
-  const [coverImageUrl, setCoverImageUrl] = useState(editingProduct?.coverImageUrl || '')
-  const [coverMode, setCoverMode] = useState<'gradient' | 'upload'>(editingProduct?.coverImageUrl ? 'upload' : 'gradient')
+  const showMoment = useMoments((s) => s.show)
+  const [paint, setPaint] = useState<string>(editingProduct ? getBoxPaint(editingProduct) : BOX_PAINTS[0])
+  const coverGradient = paintToCover(paint)
+  const [coverImageUrl, setCoverImageUrl] = useState(getCoverImage(editingProduct ?? {}) ?? '')
+  const [coverMode, setCoverMode] = useState<'gradient' | 'upload'>(getCoverImage(editingProduct ?? {}) ? 'upload' : 'gradient')
   const [uploadingCover, setUploadingCover] = useState(false)
   const [licenseType, setLicenseType] = useState(editingProduct?.licenseType || 'personal')
   const [commercialUse, setCommercialUse] = useState(editingProduct?.commercialUseAllowed || false)
@@ -226,13 +221,16 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
       } else {
         await apiPost('/api/products', payload)
       }
-      toast({
-        title: status === 'draft' ? 'Draft saved' : 'Submitted for review!',
-        description: status === 'draft'
-          ? 'Your product is saved privately. Submit it for review when ready.'
-          : 'Our team will review your product. Once approved, it goes live in the marketplace.',
-      })
+      if (status === 'draft') toast({ title: 'Draft saved', description: 'Your product is saved privately. Submit it for review when ready.' })
       onSaved()
+      if (status === 'pending') {
+        showMoment({
+          kind: 'published',
+          title: 'Off it goes!',
+          text: 'We’ll check your product first. Once it is approved, buyers can see it.',
+          box: { title: title.trim(), paint, image: coverMode === 'upload' ? coverImageUrl || null : null },
+        })
+      }
     } catch (e) {
       toast({ title: 'Failed to save', description: e instanceof Error ? e.message : '', variant: 'destructive' })
     } finally {
@@ -249,6 +247,20 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
 
   const isEditingApproved = editingProduct?.status === 'approved'
 
+  const liveBox = (compact = false) => (
+    <LiveBox
+      title={title}
+      description={description || shortDescription}
+      paint={paint}
+      image={coverMode === 'upload' ? coverImageUrl || null : null}
+      category={getCategoryName(category)}
+      price={isFree ? 'Free' : formatMoney(price)}
+      hasFile={!!paidFileName}
+      uploading={uploadingPaidFile}
+      compact={compact}
+    />
+  )
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
@@ -257,14 +269,14 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
         style={{ width: 'min(95vw, 1280px)', height: 'min(92vh, 900px)', maxWidth: '1280px' }}
       >
         {/* ── HEADER (fixed) ── */}
-        <div className="px-7 py-4 border-b border-border flex items-center justify-between flex-shrink-0 bg-background">
+        <div className="px-4 sm:px-7 py-4 border-b border-border flex items-center justify-between flex-shrink-0 bg-background">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center shadow-[0_0_16px_rgba(124,58,237,0.3)]">
-              <Sparkles size={20} className="text-white" />
+            <div className="hidden sm:flex w-10 h-10 rounded-xl fv-gradient-primary items-center justify-center">
+              <Sparkles size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-bold">{editingProduct ? 'Edit Product' : 'Product Builder Studio'}</h2>
-              <p className="text-xs text-muted-foreground">{editingProduct ? `Editing: ${editingProduct.title}` : 'Create a professional product listing with live preview.'}</p>
+              <h2 className="text-lg font-bold">{editingProduct ? 'Edit Product' : 'New product'}</h2>
+              <p className="text-xs text-muted-foreground">{editingProduct ? `Editing: ${editingProduct.title}` : 'Fill in the details and watch your product come together.'}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -286,7 +298,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
         {/* ── MAIN CONTENT (scrollable) ── */}
         <div className="flex flex-1 min-h-0 overflow-hidden">
           {/* LEFT — Form (65%) */}
-          <div className={`flex-1 overflow-y-auto px-7 py-6 fv-scroll min-h-0 ${showPreviewMobile ? 'hidden lg:block' : ''}`}>
+          <div className={`flex-1 overflow-y-auto px-4 sm:px-7 py-6 fv-scroll min-h-0 ${showPreviewMobile ? 'hidden lg:block' : ''}`}>
             {isEditingApproved && (
               <div className="mb-5 p-3.5 rounded-lg bg-amber-500/10 border border-amber-400/30 flex items-start gap-2.5">
                 <AlertCircle size={16} className="text-amber-400 mt-0.5 flex-shrink-0" />
@@ -315,6 +327,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
 
               {/* TAB 1: Details */}
               <TabsContent value="details" className="space-y-5 mt-0">
+                <div className="lg:hidden">{liveBox(true)}</div>
                 <div>
                   <Label>Product Name <span className="text-rose-400">*</span></Label>
                   <Input
@@ -464,7 +477,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                       onClick={() => setCoverMode('gradient')}
                       className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${coverMode === 'gradient' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                     >
-                      Gradient
+                      Box colour
                     </button>
                     <button
                       type="button"
@@ -478,13 +491,14 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                   {/* Gradient picker */}
                   {coverMode === 'gradient' && (
                     <div className="flex flex-wrap gap-2">
-                      {COVER_GRADIENTS.map((g) => (
+                      {BOX_PAINTS.map((p) => (
                         <button
-                          key={g}
+                          key={p}
+                          aria-label={`Box colour ${p}`}
                           type="button"
-                          onClick={() => setCoverGradient(g)}
-                          className={`w-12 h-12 rounded-lg ${coverGradient === g ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}`}
-                          style={{ background: g }}
+                          onClick={() => setPaint(p)}
+                          className={`w-12 h-12 rounded-lg ${paint === p ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : ''}`}
+                          style={{ background: p }}
                         />
                       ))}
                     </div>
@@ -509,7 +523,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                               onClick={() => document.getElementById('cover-image-input')?.click()}
                             >
                               {uploadingCover ? (
-                                <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Uploading…</>
+                                <><div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> Uploading…</>
                               ) : (
                                 <><ImageIcon size={14} /> Change Image</>
                               )}
@@ -713,7 +727,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                       onClick={() => document.getElementById('preview-pdf-input')?.click()}
                     >
                       {uploadingPreview ? (
-                        <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Uploading…</>
+                        <><div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> Uploading…</>
                       ) : (
                         <><FileText size={14} /> Upload Preview PDF</>
                       )}
@@ -770,7 +784,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                 )}
 
                 {previewType === 'none' && (
-                  <div className="p-4 rounded-lg bg-white/5 border border-border text-center">
+                  <div className="p-4 rounded-lg bg-foreground/5 border border-border text-center">
                     <p className="text-sm text-muted-foreground">No demo preview will be shown. Buyers can still read the description, reviews, and seller info.</p>
                   </div>
                 )}
@@ -823,7 +837,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                       onClick={() => document.getElementById('paid-file-input')?.click()}
                     >
                       {uploadingPaidFile ? (
-                        <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Uploading…</>
+                        <><div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> Uploading…</>
                       ) : (
                         <><FileText size={14} /> {paidFileName ? 'Replace File' : 'Attach File'}</>
                       )}
@@ -923,78 +937,13 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
             <div className="px-5 py-4 sticky top-0 bg-background z-10 border-b border-border">
               <div className="flex items-center gap-2 mb-0.5">
                 <Eye size={15} className="text-violet-300" />
-                <h3 className="font-semibold text-sm">Live Marketplace Preview</h3>
+                <h3 className="font-semibold text-sm">Your product</h3>
               </div>
-              <p className="text-xs text-muted-foreground">This is how buyers will see your product card. Updates as you type.</p>
+              <p className="text-xs text-muted-foreground">It builds itself as you fill in the form.</p>
             </div>
 
             <div className="px-5 py-5 space-y-4">
-              {/* Preview card — uses cover image if uploaded, otherwise gradient */}
-              <Card className="holo-card glow-border overflow-hidden flex flex-col">
-                <div
-                  className="aspect-[16/10] w-full relative flex-shrink-0"
-                  style={coverMode === 'upload' && coverImageUrl
-                    ? { backgroundImage: `url(${coverImageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
-                    : { background: coverGradient || 'linear-gradient(135deg,#312e81,#0e7490)' }
-                  }
-                >
-                  <div className="absolute inset-0 bg-black/30" />
-                  <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
-                    {isFree && <Badge className="bg-emerald-500/90 text-black border-0 font-semibold text-[10px]">Free</Badge>}
-                    {!isFree && price > 0 && <Badge className="bg-amber-500/90 text-black border-0 font-semibold text-[10px]">★ Featured</Badge>}
-                  </div>
-                  <div className="absolute top-2.5 right-2.5 flex flex-col gap-1 items-end">
-                    {previewType !== 'none' && (
-                      <Badge variant="secondary" className="bg-amber-500/80 text-black border-0 backdrop-blur-sm gap-0.5 text-[10px] font-semibold">
-                        <Eye size={9} /> Demo
-                      </Badge>
-                    )}
-                    <Badge variant="secondary" className="bg-black/55 text-white border-0 backdrop-blur-sm gap-0.5 text-[10px]">
-                      <Lock size={9} /> Secure
-                    </Badge>
-                  </div>
-                  <div className="absolute bottom-2.5 left-2.5">
-                    <Badge variant="secondary" className="bg-black/55 text-white border-0 backdrop-blur-sm text-[10px]">
-                      {getCategoryName(category) || 'No category'}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="p-4 flex flex-col flex-1">
-                  <h3 className="font-semibold leading-tight line-clamp-2 min-h-[2.5rem] text-sm">
-                    {title || 'Untitled product'}
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2 leading-relaxed">
-                    {shortDescription || 'Add a short description'}
-                  </p>
-                  <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/40">
-                    <span className="text-base font-bold">
-                      {isFree ? <span className="text-emerald-400">Free</span> : formatMoney(price)}
-                    </span>
-                    <div className="flex items-center gap-0.5">
-                      {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={11} className="text-muted-foreground/30" />)}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 mt-2 text-[11px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1"><Download size={10} /> 0 sold</span>
-                    <span className="inline-flex items-center gap-1 truncate">by <span className="text-foreground/80">{storeName || 'Your Store'}</span></span>
-                  </div>
-                  {tags.split(',').filter(Boolean).length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-3 pt-3 border-t border-border/40">
-                      {tags.split(',').filter(Boolean).slice(0, 3).map((t, i) => (
-                        <Badge key={i} variant="outline" className="text-[9px] py-0 px-1.5">{t.trim()}</Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </Card>
-
-              {/* Badges */}
-              <div className="flex flex-wrap gap-1.5">
-                {previewType !== 'none' && <Badge variant="outline" className="border-amber-400/30 text-amber-300 gap-1 text-[10px]"><Eye size={10} /> Demo</Badge>}
-                <Badge variant="outline" className="border-emerald-400/30 text-emerald-300 gap-1 text-[10px]"><Lock size={10} /> Secure</Badge>
-                <Badge variant="outline" className="border-cyan-400/30 text-cyan-300 gap-1 text-[10px]"><FileText size={10} /> License</Badge>
-                {commercialUse && <Badge variant="outline" className="border-violet-400/30 text-violet-300 gap-1 text-[10px]"><ShieldCheck size={10} /> Commercial</Badge>}
-              </div>
+              {liveBox()}
 
               {/* Quality score */}
               <Card className="glass-card p-4">
@@ -1002,7 +951,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
                   <h4 className="text-sm font-semibold">Listing Quality</h4>
                   <span className={`text-base font-bold ${qualityScore >= 70 ? 'text-emerald-300' : qualityScore >= 40 ? 'text-amber-300' : 'text-rose-300'}`}>{qualityScore}%</span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden mb-2.5">
+                <div className="w-full h-2 rounded-full bg-foreground/5 overflow-hidden mb-2.5">
                   <div className={`h-full rounded-full transition-all ${qualityScore >= 70 ? 'bg-emerald-500' : qualityScore >= 40 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${qualityScore}%` }} />
                 </div>
                 <p className="text-xs text-muted-foreground mb-2">{qualityScore >= 70 ? 'Great listing! Ready to publish.' : qualityScore >= 40 ? 'Good start. Add more details.' : 'Add more details to improve.'}</p>
@@ -1022,8 +971,8 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
         </div>
 
         {/* ── FOOTER (fixed) ── */}
-        <div className="px-6 py-3 border-t border-border flex items-center justify-between flex-shrink-0 bg-background">
-          <div className="flex items-center gap-2 text-sm flex-shrink-0">
+        <div className="px-4 sm:px-6 py-3 border-t border-border flex items-center justify-between flex-shrink-0 bg-background">
+          <div className="hidden sm:flex items-center gap-2 text-sm flex-shrink-0">
             <span className="text-muted-foreground hidden sm:inline">Status:</span>
             <Badge variant="outline" className={`${validationErrors.length === 0 ? 'border-emerald-400/30 text-emerald-300' : 'border-amber-400/30 text-amber-300'}`}>
               {validationErrors.length === 0 ? 'Ready for Review' : 'Needs info'}
@@ -1033,8 +982,8 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
               <span className="text-xs text-muted-foreground hidden md:inline">{validationErrors.length} field{validationErrors.length === 1 ? '' : 's'} missing</span>
             )}
           </div>
-          <div className="flex gap-2 flex-shrink-0">
-            <Button variant="ghost" size="sm" onClick={onClose}>Cancel</Button>
+          <div className="flex gap-2 flex-1 sm:flex-none justify-end">
+            <Button variant="ghost" size="sm" onClick={onClose} className="mr-auto sm:mr-0">Cancel</Button>
             <Button
               variant="outline"
               size="sm"
@@ -1049,10 +998,10 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
               size="sm"
               disabled={saving || validationErrors.length > 0}
               onClick={() => handleSave('pending')}
-              className="gap-1.5 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500"
+              className="gap-1.5"
               title={validationErrors.length > 0 ? validationErrors.join('\n') : ''}
             >
-              <Send size={14} /> <span className="whitespace-nowrap">{saving ? 'Submitting…' : 'Submit for Review'}</span>
+              <Send size={14} /> <span className="whitespace-nowrap">{saving ? 'Submitting…' : 'Submit'}{!saving && <span className="hidden sm:inline"> for Review</span>}</span>
             </Button>
           </div>
         </div>

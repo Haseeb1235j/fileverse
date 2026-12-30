@@ -2,10 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 
-export type ThemeType = 'theme-purple-dark' | 'theme-rose-dark' | 'theme-green-dark' | 'theme-amber-dark' | 'theme-light' | 'theme-green-light'
-
-export const LIGHT_THEMES: ThemeType[] = ['theme-light', 'theme-green-light']
-const ALL_THEMES: ThemeType[] = ['theme-purple-dark', 'theme-rose-dark', 'theme-green-dark', 'theme-amber-dark', 'theme-light', 'theme-green-light']
+export type ThemeType = 'day' | 'night'
 
 interface ThemeContextValue {
   theme: ThemeType
@@ -14,30 +11,20 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null)
 
-// Pure DOM helper — safe at module scope, avoids being re-created per render
-function applyTheme(newTheme: ThemeType) {
-  const root = document.documentElement
-  root.classList.remove(...ALL_THEMES)
-  root.classList.add(newTheme)
-
-  // Add/remove dark mode helper for tailwind classes (e.g. dark:bg-input/30)
-  if (LIGHT_THEMES.includes(newTheme)) {
-    root.classList.remove('dark')
-  } else {
-    root.classList.add('dark')
-  }
+function applyTheme(theme: ThemeType) {
+  const night = theme === 'night'
+  document.documentElement.classList.toggle('theme-night', night)
+  // Tailwind's own dark: classes
+  document.documentElement.classList.toggle('dark', night)
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeType>('theme-purple-dark')
+  const [theme, setThemeState] = useState<ThemeType>('day')
 
   useEffect(() => {
-    const saved = localStorage.getItem('fv-theme') as ThemeType
-    if (saved && ALL_THEMES.includes(saved)) {
-      setThemeState(saved)
-      applyTheme(saved)
-    } else {
-      applyTheme('theme-purple-dark')
+    if (localStorage.getItem('fv-theme') === 'night') {
+      setThemeState('night')
+      applyTheme('night')
     }
   }, [])
 

@@ -264,7 +264,7 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
       </div>
 
       <Tabs defaultValue="overview">
-        <TabsList className="bg-card/50 flex-wrap">
+        <TabsList className="bg-card/50 flex-wrap h-auto justify-start">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="products">Products</TabsTrigger>
           <TabsTrigger value="earnings">Earnings</TabsTrigger>
@@ -282,22 +282,19 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
               <h3 className="font-semibold flex items-center gap-2">
                 <Sparkles size={16} className="text-violet-300" /> How selling works
               </h3>
-              <Button size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true) }} className="gap-1.5 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 shadow-[0_0_16px_rgba(124,58,237,0.3)]">
+              <Button size="sm" onClick={() => { setEditingProduct(null); setShowProductForm(true) }} className="gap-1.5">
                 <Plus size={14} /> Add a product
               </Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
               {[
-                { n: '1', icon: <Plus size={18} />, title: 'Create product', desc: 'Fill in title, description, price, and category.', color: 'from-violet-500/20 to-violet-500/5 text-violet-300' },
-                { n: '2', icon: <Send size={18} />, title: 'Submit for review', desc: 'Our team checks it for safety and quality.', color: 'from-amber-500/20 to-amber-500/5 text-amber-300' },
-                { n: '3', icon: <CheckCircle2 size={18} />, title: 'Get approved', desc: 'Once approved, it goes live in the marketplace.', color: 'from-emerald-500/20 to-emerald-500/5 text-emerald-300' },
-                { n: '4', icon: <TrendingUp size={18} />, title: 'Start earning', desc: 'Buyers purchase, you earn. Payouts via Stripe.', color: 'from-cyan-500/20 to-cyan-500/5 text-cyan-300' },
-              ].map((s, i) => (
+                { n: '1', icon: <Plus size={18} />, title: 'Create product', desc: 'Fill in title, description, price, and category.', color: 'bg-violet-500/15 text-violet-300' },
+                { n: '2', icon: <Send size={18} />, title: 'Submit for review', desc: 'Our team checks it for safety and quality.', color: 'bg-amber-500/15 text-amber-300' },
+                { n: '3', icon: <CheckCircle2 size={18} />, title: 'Get approved', desc: 'Once approved, it goes live in the marketplace.', color: 'bg-emerald-500/15 text-emerald-300' },
+                { n: '4', icon: <TrendingUp size={18} />, title: 'Start earning', desc: 'Buyers purchase, you earn. Payouts via Stripe.', color: 'bg-cyan-500/15 text-cyan-300' },
+              ].map((s) => (
                 <div key={s.n} className="relative">
-                  {i < 3 && (
-                    <div className="hidden sm:block absolute top-6 -right-2 w-4 h-px bg-gradient-to-r from-border to-transparent z-10" />
-                  )}
-                  <div className={`inline-flex p-2 rounded-lg bg-gradient-to-br ${s.color} mb-2`}>
+                  <div className={`self-start inline-flex p-2 rounded-lg ${s.color} mb-2`}>
                     {s.icon}
                   </div>
                   <div className="text-xs font-medium text-muted-foreground mb-0.5">Step {s.n}</div>
@@ -372,7 +369,7 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
                   </thead>
                   <tbody>
                     {products.map((p) => (
-                      <tr key={p.id} className="border-b border-border/50 hover:bg-white/5">
+                      <tr key={p.id} className="border-b border-border/50 hover:bg-foreground/5">
                         <td className="p-3">
                           <button onClick={() => navigate(`/product/${p.slug}`)} className="font-medium hover:text-primary text-left line-clamp-1">
                             {p.title}
@@ -471,25 +468,25 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
                   }
                 }}
               >
-                {stripeSyncing ? <><div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> Syncing…</> : <><RefreshCw size={14} /> Refresh Status</>}
+                {stripeSyncing ? <><div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" /> Syncing…</> : <><RefreshCw size={14} /> Refresh Status</>}
               </Button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-2.5 rounded-lg bg-white/5 border border-border">
+              <div className="p-2.5 rounded-lg bg-foreground/5 border border-border">
                 <p className="text-xs text-muted-foreground">Status</p>
                 <Badge variant="outline" className={`mt-1 capitalize ${activeSeller.stripeAccountStatus === 'connected' || activeSeller.stripeAccountStatus === 'active' ? 'text-emerald-300' : activeSeller.stripeAccountStatus === 'pending' ? 'text-amber-300' : 'text-rose-300'}`}>
                   {activeSeller.stripeAccountStatus || 'not_connected'}
                 </Badge>
               </div>
-              <div className="p-2.5 rounded-lg bg-white/5 border border-border">
+              <div className="p-2.5 rounded-lg bg-foreground/5 border border-border">
                 <p className="text-xs text-muted-foreground">Charges</p>
                 <p className="text-sm font-medium mt-0.5">{activeSeller.stripeChargesEnabled ? '✓ Enabled' : '✗ Disabled'}</p>
               </div>
-              <div className="p-2.5 rounded-lg bg-white/5 border border-border">
+              <div className="p-2.5 rounded-lg bg-foreground/5 border border-border">
                 <p className="text-xs text-muted-foreground">Payouts</p>
                 <p className="text-sm font-medium mt-0.5">{activeSeller.stripePayoutsEnabled ? '✓ Enabled' : '✗ Disabled'}</p>
               </div>
-              <div className="p-2.5 rounded-lg bg-white/5 border border-border">
+              <div className="p-2.5 rounded-lg bg-foreground/5 border border-border">
                 <p className="text-xs text-muted-foreground">Details</p>
                 <p className="text-sm font-medium mt-0.5">{activeSeller.stripeDetailsSubmitted ? '✓ Submitted' : '✗ Pending'}</p>
               </div>
@@ -585,7 +582,7 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
                 { icon: <AlertCircle size={14} />, label: 'Misuse reporting' },
                 { icon: <ShieldCheck size={14} />, label: 'Admin enforcement' },
               ].map((item) => (
-                <div key={item.label} className="flex items-center gap-2 p-2.5 rounded-lg bg-white/5 border border-border">
+                <div key={item.label} className="flex items-center gap-2 p-2.5 rounded-lg bg-foreground/5 border border-border">
                   <span className="text-emerald-400">{item.icon}</span>
                   <span className="text-sm">{item.label}</span>
                 </div>
@@ -608,7 +605,6 @@ export function SellerDashboardPage({ navigate }: { navigate: (to: string) => vo
             setShowProductForm(false)
             setEditingProduct(null)
             load()
-            toast({ title: 'Product saved' })
           }}
           editingProduct={editingProduct}
           storeName={activeSeller?.storeName}
@@ -699,7 +695,7 @@ function AffiliateManager({ links, products, onReload }: { links: AffiliateLink[
                     <p className="text-xs text-muted-foreground">
                       {l.commissionPercent}% commission • {l.totalClicks || 0} clicks • {l.totalConversions || 0} conversions • {(l.totalCommission || 0).toFixed(2)} earned
                     </p>
-                    <code className="text-[10px] bg-white/5 px-2 py-1 rounded mt-1 inline-block break-all">{url}</code>
+                    <code className="text-[11px] bg-foreground/5 px-2 py-1 rounded mt-1 inline-block break-all">{url}</code>
                   </div>
                   <div className="flex gap-1 flex-shrink-0">
                     <Button size="sm" variant="ghost" onClick={() => { navigator.clipboard?.writeText(url); toast({ title: 'Link copied' }) }}>
@@ -738,11 +734,11 @@ function BrandingForm({ seller, onSaved }: { seller: SellerProfile; onSaved: () 
   const [saving, setSaving] = useState(false)
 
   const presets = [
-    'linear-gradient(135deg,#6d28d9 0%,#0891b2 100%)',
-    'linear-gradient(135deg,#db2777 0%,#9333ea 100%)',
-    'linear-gradient(135deg,#16a34a 0%,#0891b2 100%)',
-    'linear-gradient(135deg,#f59e0b 0%,#dc2626 100%)',
-    'linear-gradient(135deg,#0ea5e9 0%,#22d3ee 100%)',
+    'linear-gradient(#2f86a8,#2f86a8)',
+    'linear-gradient(#ff5a36,#ff5a36)',
+    'linear-gradient(#58b368,#58b368)',
+    'linear-gradient(#ffc22e,#ffc22e)',
+    'linear-gradient(#0d2c44,#0d2c44)',
   ]
 
   return (
@@ -772,7 +768,7 @@ function BrandingForm({ seller, onSaved }: { seller: SellerProfile; onSaved: () 
         <p className="text-xs text-muted-foreground mt-1">Leave empty to hide the contact button on your store.</p>
       </div>
       <div>
-        <Label>Banner gradient</Label>
+        <Label>Store colour</Label>
         <div className="flex flex-wrap gap-2 mt-2">
           {presets.map((g) => (
             <button

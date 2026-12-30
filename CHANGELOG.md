@@ -7,11 +7,22 @@ Notable changes to FileVerse. The format follows [Keep a Changelog](https://keep
 ### Added
 
 - `npm run set-password -- <email>`, which sets a new password for an account from the terminal.
+- A 3D winter world on the home page. Visitors type a shop name, see it on the sign, and scroll past what the site does. Devices without 3D play a film of the same world, which also turns by scrolling.
+- Products are shown as 3D parcels. On the upload page the parcel builds itself while the seller fills in the form.
+- Short scenes when someone signs in, submits a product or buys one. A click or any key skips them, and they respect the reduced motion setting.
 
 ### Changed
 
 - The sample logins on the sign-in page appear only in local development, not on a deployed site.
 - The menu's "Sample Store" link is now "Featured Store" and opens the active store with the most approved products. It was broken on sites without the sample data.
+- The menu no longer runs off the screen on phones, tablets and small laptops.
+- New colours, lettering and layout on every page, with one day and one night theme instead of six themes.
+- Sellers pick a box colour instead of a gradient. Older products are given one automatically.
+
+### Removed
+
+- A made-up customer quote, unsupported claims such as "Join thousands of creators", and store ratings that nothing calculated.
+- The rain effect and the old sign-in animation.
 
 ## [0.1.0] - 2026-12-30
 

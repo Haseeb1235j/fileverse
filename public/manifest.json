@@ -6,8 +6,8 @@
   "id": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0a0a1a",
-  "theme_color": "#0a0a1a",
+  "background_color": "#a5daf0",
+  "theme_color": "#a5daf0",
   "categories": ["shopping", "productivity", "business"],
   "icons": [
     {

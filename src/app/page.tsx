@@ -7,9 +7,7 @@ import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { ErrorBoundary } from '@/components/providers/ErrorBoundary'
 import { NavBar, Footer } from '@/components/fileverse/Chrome'
 import { DemoBanner } from '@/components/fileverse/DemoBanner'
-import { LoginSuccessAnimation } from '@/components/fileverse/LoginSuccessAnimation'
-import { useLoginAnim } from '@/lib/loginAnim'
-import { getRedirectForRole } from '@/lib/authService'
+import { MomentScene } from '@/components/fileverse/MomentScene'
 import { LandingPage } from '@/components/fileverse/pages/LandingPage'
 import { MarketplacePage } from '@/components/fileverse/pages/MarketplacePage'
 import { ProductDetailsPage } from '@/components/fileverse/pages/ProductDetailsPage'
@@ -37,7 +35,6 @@ export default function Home() {
 function Shell() {
   const { route, navigate } = useRouter()
   const { name, params } = matchRoute(route.path)
-  const { anim, clear } = useLoginAnim()
 
   // Update document title
   useEffect(() => {
@@ -86,17 +83,8 @@ function Shell() {
 
       {showChrome && <Footer navigate={navigate} />}
 
-      {/* Login success animation — lives at the Shell level so it survives the
-          route change: navigation happens while the screen is covered (onReveal),
-          then the overlay fades out revealing the dashboard underneath. */}
-      {anim && (
-        <LoginSuccessAnimation
-          name={anim.name}
-          role={anim.role}
-          onReveal={() => navigate(getRedirectForRole(anim.role))}
-          onComplete={clear}
-        />
-      )}
+      {/* Lives here so a scene survives the route change behind it */}
+      <MomentScene navigate={navigate} />
     </div>
   )
 }
@@ -131,7 +119,7 @@ function RouteRenderer({
     case 'signin':
       return <AuthPage mode="signin" navigate={navigate} />
     case 'signup':
-      return <AuthPage mode="signup" navigate={navigate} />
+      return <AuthPage mode="signup" navigate={navigate} storeName={query.store} />
     case 'reset-password':
       return <ResetPasswordPage navigate={navigate} />
     case 'checkout-success':
@@ -149,7 +137,6 @@ function RouteRenderer({
       return (
         <div className="min-h-[60vh] flex items-center justify-center px-6">
           <div className="glass-card p-10 text-center max-w-md">
-            <div className="text-6xl mb-3">🪐</div>
             <h1 className="text-2xl font-bold mb-2">Page not found</h1>
             <p className="text-muted-foreground mb-5">
               The page you're looking for doesn't exist or has moved.
@@ -163,7 +150,7 @@ function RouteRenderer({
               </button>
               <button
                 onClick={() => navigate('/marketplace')}
-                className="px-4 py-2 rounded-md border border-border text-sm font-medium hover:bg-white/5"
+                className="px-4 py-2 rounded-md border border-border text-sm font-medium hover:bg-foreground/5"
               >
                 Browse marketplace
               </button>

@@ -16,7 +16,10 @@ import {
 } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/components/providers/AuthProvider'
-import { ProductCard, ProductCardSkeleton, Stars, EmptyState, ErrorState, getCoverStyle } from '@/components/fileverse/shared'
+import { ProductCard, ProductCardSkeleton, Stars, EmptyState, ErrorState } from '@/components/fileverse/shared'
+import { ProductBox } from '@/components/fileverse/ProductBox'
+import { getBoxPaint, getCoverImage } from '@/lib/boxPaint'
+import { useMoments } from '@/lib/moments'
 import { apiGet, apiPost, parseTags, parseSocialLinks } from '@/lib/apiClient'
 import { openRazorpayCheckout } from '@/lib/razorpayCheckout'
 import { formatMoney } from '@/lib/finance'
@@ -107,6 +110,15 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
     }
   }
 
+  const showMoment = useMoments((s) => s.show)
+  const celebratePurchase = () => showMoment({
+    kind: 'bought',
+    title: 'It’s yours!',
+    text: 'Your file is in your library, ready to download.',
+    box: { title: product!.title, paint: getBoxPaint(product!), image: getCoverImage(product!) },
+    to: '/buyer',
+  })
+
   const buy = async () => {
     if (!profile) {
       toast({ title: 'Sign in required', description: 'Please sign in to purchase.' })
@@ -147,7 +159,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
             const unlocked = await pollPurchased(product!.id)
             if (unlocked) {
               setPurchased(true)
-              toast({ title: 'Added to your library!', description: 'You can download it now.' })
+              celebratePurchase()
             } else {
               toast({ title: 'Payment confirmed', description: 'Your download will appear in your library shortly.' })
             }
@@ -176,8 +188,8 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
 
       // ── Free product, or demo mode — no money involved ──
       await apiPost('/api/purchases', { productId: product!.id, affiliateCode })
-      toast({ title: 'Purchase complete!', description: 'Added to your library.' })
       setPurchased(true)
+      celebratePurchase()
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Purchase failed'
       if (msg.includes('already')) {
@@ -284,31 +296,37 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
       <div className="grid lg:grid-cols-[1fr_360px] gap-8">
         {/* LEFT — preview + details */}
         <div>
-          <div
-            className="aspect-[16/9] rounded-xl relative overflow-hidden border border-border"
-            style={getCoverStyle(product)}
-          >
-            <div className="absolute inset-0 bg-black/30" />
-            <div className="absolute top-4 left-4 flex gap-2 flex-wrap">
-              {product.isFeatured && <Badge className="bg-amber-500/90 text-black border-0">★ Featured</Badge>}
-              {product.isFree && <Badge className="bg-emerald-500/90 text-black border-0">Free</Badge>}
-              <Badge variant="secondary" className="bg-black/50 text-white border-0">{getCategoryName(product.category || '')}</Badge>
+          <div className="fv-stage group rounded-[20px] aspect-[4/3] sm:aspect-[16/9]">
+            <div className="absolute left-1/2 -translate-x-1/2 bottom-[18%]">
+              <ProductBox
+                title={product.title}
+                paint={getBoxPaint(product)}
+                image={getCoverImage(product)}
+                label={getCategoryName(product.category || '')}
+                width="clamp(9.5rem, 22vw, 17rem)"
+              />
             </div>
             {product.previewUrl && (
-              <div className="absolute bottom-4 left-4 right-4 glass rounded-lg p-3 text-sm text-white/90">
+              <div className="absolute bottom-4 left-4 right-4 bg-card text-foreground rounded-lg p-3 text-sm truncate">
                 {product.previewUrl}
               </div>
             )}
           </div>
 
           <div className="mt-6">
-            <h1 className="text-3xl font-bold leading-tight">{product.title}</h1>
+            <h1 className="text-3xl sm:text-5xl leading-[1.08]">{product.title}</h1>
             {product.shortDescription && (
               <p className="text-lg text-muted-foreground mt-2">{product.shortDescription}</p>
             )}
             <div className="flex items-center gap-4 mt-3 text-sm text-muted-foreground">
-              <Stars rating={product.ratingAverage} />
-              <span>({product.ratingCount} reviews)</span>
+              {product.ratingCount > 0 ? (
+                <>
+                  <Stars rating={product.ratingAverage} />
+                  <span>({product.ratingCount} reviews)</span>
+                </>
+              ) : (
+                <span>No reviews yet</span>
+              )}
               <span>•</span>
               <span>{product.salesCount} sales</span>
               <span>•</span>
@@ -326,7 +344,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
           </div>
 
           <Tabs defaultValue={product.demoAvailable ? 'preview' : 'description'} className="mt-8">
-            <TabsList className="bg-card/50 flex-wrap">
+            <TabsList className="bg-card/50 flex-wrap h-auto justify-start">
               {product.demoAvailable && <TabsTrigger value="preview" className="gap-1"><Eye size={14} /> Preview</TabsTrigger>}
               <TabsTrigger value="description">Description</TabsTrigger>
               <TabsTrigger value="files">Files</TabsTrigger>
@@ -367,7 +385,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
 
                   {product.previewType === 'sample_text' && (
                     <div className="prose prose-invert max-w-none">
-                      <pre className="whitespace-pre-wrap text-sm text-foreground/90 font-sans leading-relaxed bg-white/5 p-4 rounded-lg border border-border">
+                      <pre className="whitespace-pre-wrap text-sm text-foreground/90 font-sans leading-relaxed bg-foreground/5 p-4 rounded-lg border border-border">
                         {product.previewText || 'No sample text provided.'}
                       </pre>
                     </div>
@@ -377,7 +395,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
                     <div className="text-center py-6">
                       <FileText size={36} className="mx-auto text-amber-300 mb-3" />
                       <p className="text-sm text-muted-foreground mb-3">A preview PDF is available for this product.</p>
-                      <Button variant="outline" className="gap-1" onClick={() => toast({ title: 'Demo mode', description: 'PDF preview would open here in production.' })}>
+                      <Button variant="outline" className="gap-1" onClick={() => toast({ title: 'Preview not available', description: 'PDF previews are not supported yet.' })}>
                         <FileText size={14} /> View Preview PDF
                       </Button>
                     </div>
@@ -415,7 +433,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
 
                   {product.previewType === 'readme' && (
                     <div className="prose prose-invert max-w-none">
-                      <pre className="whitespace-pre-wrap text-sm text-foreground/90 font-mono leading-relaxed bg-white/5 p-4 rounded-lg border border-border overflow-x-auto">
+                      <pre className="whitespace-pre-wrap text-sm text-foreground/90 font-mono leading-relaxed bg-foreground/5 p-4 rounded-lg border border-border overflow-x-auto">
                         {product.readmePreview || 'No documentation provided.'}
                       </pre>
                     </div>
@@ -457,7 +475,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
                 <h4 className="font-semibold mb-3">What's included</h4>
                 <ul className="space-y-2">
                   {files.map((f) => (
-                    <li key={f.id} className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                    <li key={f.id} className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center">
                           <FileText size={16} />
@@ -480,7 +498,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
                 <p className="text-xs text-muted-foreground mt-4 flex items-start gap-2">
                   <ShieldCheck size={14} className="text-emerald-400 mt-0.5 flex-shrink-0" />
                   Paid files are stored in a private Supabase Storage bucket and only accessible via signed URLs
-                  issued by the <code className="bg-white/5 px-1 rounded">create-signed-download</code> edge function after purchase verification.
+                  issued by the <code className="bg-foreground/5 px-1 rounded">create-signed-download</code> edge function after purchase verification.
                 </p>
               </Card>
             </TabsContent>
@@ -504,29 +522,29 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
 
                 {/* License details */}
                 <div className="grid sm:grid-cols-2 gap-3">
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                     <span className="text-sm text-muted-foreground">License Type</span>
                     <Badge variant="outline" className="capitalize">{product.licenseType}</Badge>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                     <span className="text-sm text-muted-foreground">Commercial Use</span>
                     <Badge variant="outline" className={product.commercialUseAllowed ? 'text-emerald-300' : 'text-amber-300'}>
                       {product.commercialUseAllowed ? 'Yes' : 'No'}
                     </Badge>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                     <span className="text-sm text-muted-foreground">Resale</span>
                     <Badge variant="outline" className="text-rose-300">Not allowed</Badge>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                     <span className="text-sm text-muted-foreground">Redistribution</span>
                     <Badge variant="outline" className="text-rose-300">Not allowed</Badge>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                     <span className="text-sm text-muted-foreground">Sharing download link</span>
                     <Badge variant="outline" className="text-rose-300">Not allowed</Badge>
                   </div>
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-border">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-foreground/5 border border-border">
                     <span className="text-sm text-muted-foreground">Claim as your own</span>
                     <Badge variant="outline" className="text-rose-300">Not allowed</Badge>
                   </div>
@@ -645,7 +663,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
             ) : (
               <>
                 {/* License agreement checkbox before checkout */}
-                <label className="flex items-start gap-2.5 mb-3 p-3 rounded-lg bg-white/5 border border-border cursor-pointer hover:border-primary/30 transition">
+                <label className="flex items-start gap-2.5 mb-3 p-3 rounded-lg bg-foreground/5 border border-border cursor-pointer hover:border-primary/30 transition">
                   <Checkbox
                     checked={licenseAgreed}
                     onCheckedChange={(v) => setLicenseAgreed(v === true)}
@@ -738,11 +756,10 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
               <h4 className="text-sm font-semibold mb-3 flex items-center gap-2"><Store size={14} /> Seller</h4>
               <button
                 onClick={() => navigate(`/store/${(seller as { storeSlug?: string }).storeSlug || ''}`)}
-                className="flex items-center gap-3 w-full text-left hover:bg-white/5 -mx-2 px-2 py-2 rounded-lg transition"
+                className="flex items-center gap-3 w-full text-left hover:bg-foreground/5 -mx-2 px-2 py-2 rounded-lg transition"
               >
                 <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-white"
-                  style={{ background: 'linear-gradient(135deg,#7c3aed,#0891b2)' }}
+                  className="w-12 h-12 rounded-xl flex items-center justify-center font-display text-lg fv-gradient-primary"
                 >
                   {(seller as { storeName?: string }).storeName?.charAt(0) || 'S'}
                 </div>
@@ -751,7 +768,7 @@ export function ProductDetailsPage({ productId, navigate, affiliateCode }: Props
                     <p className="font-semibold truncate">{(seller as { storeName?: string }).storeName}</p>
                     {seller.verificationStatus === 'verified' && <ShieldCheck size={14} className="text-cyan-400" />}
                   </div>
-                  <p className="text-xs text-muted-foreground">★ {((seller as { rating?: number }).rating || 0).toFixed(1)} • {((seller as { totalSales?: number }).totalSales || 0)} sales</p>
+                  <p className="text-xs text-muted-foreground">{((seller as { totalSales?: number }).totalSales || 0)} sales</p>
                 </div>
                 <ChevronRight size={16} className="text-muted-foreground" />
               </button>

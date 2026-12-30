@@ -46,7 +46,7 @@ export function ProfilePage({ navigate }: { navigate: (to: string) => void }) {
 
       <Card className="glass-card p-6 space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-14 h-14 rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center text-xl font-bold">
+          <div className="w-14 h-14 rounded-full fv-gradient-primary flex items-center justify-center text-xl font-bold">
             {(profile.fullName || profile.email)[0].toUpperCase()}
           </div>
           <div>
@@ -190,8 +190,8 @@ export function SetupStatusPage() {
             <div key={b.name} className="flex items-center justify-between border border-border rounded p-2 text-sm">
               <code className="text-xs">{b.name}</code>
               <div className="flex gap-2">
-                <Badge variant="outline" className="text-[10px]">{b.type}</Badge>
-                {b.simulated && <Badge variant="outline" className="text-[10px] text-amber-300">simulated</Badge>}
+                <Badge variant="outline" className="text-[11px]">{b.type}</Badge>
+                {b.simulated && <Badge variant="outline" className="text-[11px] text-amber-300">simulated</Badge>}
               </div>
             </div>
           ))}

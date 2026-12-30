@@ -1,11 +1,12 @@
 'use client'
 
+import { getStoreColors } from '@/lib/boxPaint'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
-import { ProductCard, ProductCardSkeleton, Stars, EmptyState, ErrorState } from '@/components/fileverse/shared'
+import { ProductCard, ProductCardSkeleton, EmptyState, ErrorState } from '@/components/fileverse/shared'
 import { apiGet, parseSocialLinks } from '@/lib/apiClient'
 import { getCategoryName } from '@/lib/categories'
 import type { Product, SellerProfile } from '@/lib/types'
@@ -82,24 +83,14 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
 
   return (
     <div>
-      {/* Hero banner — full gradient with store info overlaid on top.
-          This eliminates the jarring banner→content transition by making
-          the banner itself the store header. */}
-      <div
-        className="relative overflow-hidden"
-        style={{ background: seller.bannerGradient || 'linear-gradient(135deg,#6d28d9,#0891b2)' }}
-      >
-        {/* Dark overlay for text readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/40 to-background" />
-        <div className="absolute inset-0 grid-bg opacity-15" />
-
+      <div className="fv-stage -mt-[76px] pt-[76px] text-[#0d2c44] dark:text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-16 sm:pt-14 sm:pb-20 relative">
           {/* Top row: avatar + name/description + action buttons — all inside the banner */}
           <div className="flex flex-col sm:flex-row sm:items-start gap-5 sm:gap-6">
             {/* Avatar — sits inside the banner, no overlap hack */}
             <div
-              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-3xl font-bold text-white shadow-2xl ring-1 ring-white/20 flex-shrink-0"
-              style={{ background: seller.bannerGradient || 'linear-gradient(135deg,#7c3aed,#0891b2)' }}
+              className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center text-4xl font-display flex-shrink-0"
+              style={getStoreColors(seller)}
             >
               {seller.storeName.charAt(0)}
             </div>
@@ -107,9 +98,9 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
             {/* Name + description */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white drop-shadow-sm">{seller.storeName}</h1>
+                <h1 className="text-3xl sm:text-5xl">{seller.storeName}</h1>
                 {seller.verificationStatus === 'verified' && (
-                  <Badge className="bg-cyan-500/25 text-cyan-100 border border-cyan-300/30 gap-1 backdrop-blur-sm">
+                  <Badge className="bg-card text-foreground gap-1">
                     <ShieldCheck size={12} /> Verified
                   </Badge>
                 )}
@@ -117,14 +108,10 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
                   <Badge variant="destructive">Suspended</Badge>
                 )}
               </div>
-              <p className="text-white/80 mt-2 max-w-2xl leading-relaxed text-sm sm:text-base">{seller.storeDescription}</p>
+              <p className="mt-2 max-w-2xl leading-relaxed text-sm sm:text-base">{seller.storeDescription}</p>
 
               {/* Stats — inline, white text on the gradient */}
-              <div className="flex items-center gap-5 mt-3 text-xs text-white/70 flex-wrap">
-                <span className="flex items-center gap-1.5">
-                  <Stars rating={seller.rating} />
-                  <span className="font-medium text-white/90">{seller.rating.toFixed(1)}</span>
-                </span>
+              <div className="flex items-center gap-5 mt-3 text-sm font-semibold flex-wrap">
                 <span className="flex items-center gap-1.5">
                   <Package size={12} /> {seller.totalSales} sales
                 </span>
@@ -144,7 +131,7 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
               <Button
                 variant="secondary"
                 size="sm"
-                className="gap-1.5 bg-white/15 text-white border border-white/25 hover:bg-white/25 backdrop-blur-sm"
+                className="gap-1.5 bg-card text-foreground hover:bg-card/80"
                 onClick={() => {
                   navigator.clipboard?.writeText(window.location.href)
                   toast({ title: 'Store link copied' })
@@ -155,13 +142,13 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
               {seller.contactEmail ? (
                 <Button
                   size="sm"
-                  className="gap-1.5 bg-white text-black hover:bg-white/90 font-medium"
+                  className="gap-1.5"
                   onClick={() => { window.location.href = `mailto:${seller.contactEmail}` }}
                 >
                   <Mail size={14} /> Contact
                 </Button>
               ) : (
-                <Button size="sm" variant="outline" disabled className="gap-1.5 border-white/25 text-white/50">
+                <Button size="sm" variant="outline" disabled className="gap-1.5">
                   <Mail size={14} /> Unavailable
                 </Button>
               )}
@@ -170,13 +157,13 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
 
           {/* Announcement — inside the banner, as a translucent bar */}
           {seller.storefront?.announcement && (
-            <div className="mt-6 flex items-start gap-3 bg-black/25 backdrop-blur-sm rounded-xl p-3.5 border border-white/10 max-w-3xl">
+            <div className="mt-6 flex items-start gap-3 bg-card text-foreground rounded-xl p-3.5 max-w-3xl">
               <div className="w-8 h-8 rounded-lg bg-amber-400/20 flex items-center justify-center flex-shrink-0">
                 <Megaphone size={15} className="text-amber-200" />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold text-amber-200/90 uppercase tracking-wider mb-0.5">Announcement</p>
-                <p className="text-sm text-white/90 leading-relaxed">{seller.storefront.announcement}</p>
+                <p className="text-sm font-bold">Announcement</p>
+                <p className="text-sm leading-relaxed">{seller.storefront.announcement}</p>
               </div>
             </div>
           )}
@@ -194,7 +181,7 @@ export function StorefrontPage({ slug, navigate }: { slug: string; navigate: (to
                 href={v}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-white/5 hover:bg-white/10 hover:border-primary/40 text-xs text-foreground/80 transition"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border bg-foreground/5 hover:bg-foreground/10 hover:border-primary/40 text-xs text-foreground/80 transition"
               >
                 {SOCIAL_ICONS[k] || <Globe size={13} />}
                 <span className="capitalize">{k}</span>

@@ -81,7 +81,7 @@ export function AdminDashboardPage({ navigate }: { navigate: (to: string) => voi
       />
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="bg-card/50 flex-wrap">
+        <TabsList className="bg-card/50 flex-wrap h-auto justify-start">
           <TabsTrigger value="overview" className="gap-1"><BarChart3 size={14} /> Overview</TabsTrigger>
           <TabsTrigger value="moderation" className="gap-1"><Package size={14} /> Moderation</TabsTrigger>
           <TabsTrigger value="refunds" className="gap-1"><AlertCircle size={14} /> Refunds</TabsTrigger>
@@ -196,7 +196,7 @@ function Stat({ label, value, icon, accent }: { label: string; value: number; ic
   }
   return (
     <Card className="glass-card p-4">
-      <div className={`inline-flex p-1.5 rounded-md mb-2 ${accent ? map[accent] : 'bg-white/5 text-muted-foreground'}`}>{icon}</div>
+      <div className={`self-start inline-flex p-1.5 rounded-md mb-2 ${accent ? map[accent] : 'bg-foreground/5 text-muted-foreground'}`}>{icon}</div>
       <div className="text-2xl font-bold">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </Card>

@@ -15,6 +15,8 @@ import { useToast } from '@/hooks/use-toast'
 import { useAuth } from '@/components/providers/AuthProvider'
 import { PageHeader, EmptyState, ErrorState, Stars } from '@/components/fileverse/shared'
 import { apiGet, apiPost } from '@/lib/apiClient'
+import { ProductBox } from '@/components/fileverse/ProductBox'
+import { getBoxPaint, getCoverImage } from '@/lib/boxPaint'
 import { formatMoney } from '@/lib/finance'
 import type { Purchase, WishlistItem } from '@/lib/types'
 import {
@@ -79,10 +81,10 @@ export function BuyerDashboardPage({ navigate }: Props) {
 
       {/* Prominent seller banner — shows immediately if the user is a seller */}
       {(profile.role === 'seller' || sellerProfile) && (
-        <Card className="glass-card p-5 mb-6 border-violet-400/30 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-cyan-500/10">
+        <Card className="glass-card p-5 mb-6 border-violet-400/30 ">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center shadow-[0_0_20px_rgba(124,58,237,0.4)] flex-shrink-0">
-              <StoreIcon size={24} className="text-white" />
+            <div className="w-12 h-12 rounded-xl fv-gradient-primary flex items-center justify-center flex-shrink-0">
+              <StoreIcon size={24} />
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-lg">You have a seller account</h3>
@@ -96,7 +98,7 @@ export function BuyerDashboardPage({ navigate }: Props) {
             </div>
             <Button
               size="lg"
-              className="gap-2 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 shadow-[0_0_20px_rgba(124,58,237,0.3)] hover:shadow-[0_0_28px_rgba(124,58,237,0.5)] transition-all flex-shrink-0"
+              className="gap-2 transition-all flex-shrink-0"
               onClick={() => navigate('/seller')}
             >
               <LayoutDashboard size={16} /> Go to Seller Dashboard
@@ -130,7 +132,7 @@ export function BuyerDashboardPage({ navigate }: Props) {
       </div>
 
       <Tabs defaultValue="purchases">
-        <TabsList className="bg-card/50 flex-wrap">
+        <TabsList className="bg-card/50 flex-wrap h-auto justify-start">
           <TabsTrigger value="purchases" className="gap-1"><Download size={14} /> Purchases</TabsTrigger>
           <TabsTrigger value="wishlist" className="gap-1"><Heart size={14} /> Wishlist</TabsTrigger>
           <TabsTrigger value="licenses" className="gap-1"><KeyRound size={14} /> License keys</TabsTrigger>
@@ -155,10 +157,9 @@ export function BuyerDashboardPage({ navigate }: Props) {
               {ownedPurchases.map((p) => (
                 <Card key={p.id} className="glass-card p-4">
                   <div className="flex gap-4">
-                    <div
-                      className="w-20 h-20 rounded-lg flex-shrink-0"
-                      style={{ background: p.product?.coverImageUrl?.startsWith('linear-gradient') ? p.product.coverImageUrl : 'linear-gradient(135deg,#312e81,#0e7490)' }}
-                    />
+                    <div className="fv-stage w-20 h-20 rounded-lg flex-shrink-0 flex items-center justify-center">
+                      <ProductBox title="" paint={getBoxPaint(p.product ?? {})} image={getCoverImage(p.product ?? {})} width="2.9rem" />
+                    </div>
                     <div className="flex-1 min-w-0">
                       <button
                         onClick={() => p.product && navigate(`/product/${p.product!.slug}`)}
@@ -246,10 +247,9 @@ export function BuyerDashboardPage({ navigate }: Props) {
               {wishlist.map((w) => (
                 <Card key={w.id} className="glass-card p-4">
                   <button onClick={() => navigate(`/product/${w.product.slug}`)} className="text-left w-full">
-                    <div
-                      className="aspect-[16/10] rounded-lg mb-3"
-                      style={{ background: w.product.coverImageUrl?.startsWith('linear-gradient') ? w.product.coverImageUrl : 'linear-gradient(135deg,#312e81,#0e7490)' }}
-                    />
+                    <div className="fv-stage aspect-[16/10] rounded-lg mb-3 flex items-center justify-center">
+                      <ProductBox title={w.product.title} paint={getBoxPaint(w.product)} image={getCoverImage(w.product)} width="6.5rem" />
+                    </div>
                     <p className="font-semibold line-clamp-2">{w.product.title}</p>
                     <p className="text-sm text-muted-foreground mt-1">
                       {w.product.isFree ? 'Free' : formatMoney(w.product.price, w.product.currency)}
@@ -275,7 +275,7 @@ export function BuyerDashboardPage({ navigate }: Props) {
                       <p className="text-xs text-muted-foreground">Issued {new Date(p.createdAt).toLocaleDateString()}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <code className="text-xs bg-white/5 px-2 py-1 rounded font-mono">
+                      <code className="text-xs bg-foreground/5 px-2 py-1 rounded font-mono">
                         {p.licenseKey?.key || '—'}
                       </code>
                       <Button
@@ -416,7 +416,7 @@ function BecomeSellerCard({ navigate }: { navigate: (to: string) => void }) {
       </p>
       <Button
         size="lg"
-        className="gap-2 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 shadow-[0_0_20px_rgba(124,58,237,0.3)]"
+        className="gap-2"
         onClick={() => navigate('/seller')}
       >
         <StoreIcon size={16} /> Start seller onboarding

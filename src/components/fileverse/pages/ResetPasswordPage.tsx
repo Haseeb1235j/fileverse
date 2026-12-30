@@ -54,12 +54,12 @@ export function ResetPasswordPage({ navigate }: { navigate: (to: string) => void
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] grid lg:grid-cols-2">
+    <div className="min-h-screen grid lg:grid-cols-2">
       <div className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md">
           <button onClick={() => navigate('/')} className="flex items-center gap-2 mb-8">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
-              <FileVerseMark size={20} className="text-white" />
+            <div className="w-8 h-8 rounded-lg fv-gradient-primary flex items-center justify-center">
+              <FileVerseMark size={20} />
             </div>
             <span className="font-bold text-lg">FileVerse</span>
           </button>
@@ -158,40 +158,15 @@ export function ResetPasswordPage({ navigate }: { navigate: (to: string) => void
                 <button onClick={() => navigate('/signup')} className="text-primary hover:underline">Create account</button>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-border">
-                <p className="text-xs text-muted-foreground mb-3">Demo account emails (click to autofill):</p>
-                <div className="flex flex-wrap gap-2">
-                  {DEMO_EMAILS.map((acct) => (
-                    <button
-                      key={acct.label}
-                      type="button"
-                      onClick={() => setEmail(acct.email)}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border hover:bg-white/5 hover:border-primary/40 transition"
-                    >
-                      <div className={`w-5 h-5 rounded bg-gradient-to-br ${acct.color} flex items-center justify-center text-white text-[10px] font-bold`}>
-                        {acct.label.charAt(0)}
-                      </div>
-                      <span className="text-xs">{acct.label}</span>
-                      <code className="text-[10px] text-muted-foreground">{acct.email}</code>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </>
           )}
         </div>
       </div>
 
-      <div className="hidden lg:flex relative overflow-hidden items-center justify-center p-12 bg-gradient-to-br from-violet-900/40 via-background to-cyan-900/30 border-l border-border">
-        <div className="absolute inset-0 grid-bg opacity-20" />
-        <div className="absolute top-20 right-20 w-72 h-72 bg-violet-500/30 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-20 w-72 h-72 bg-cyan-500/20 rounded-full blur-3xl" />
+      <div className="hidden lg:flex items-start justify-center p-12 pt-24 text-white bg-[#0f3350] bg-cover bg-bottom" style={{ backgroundImage: 'url(/world/night.jpg)' }}>
         <div className="relative max-w-md text-center">
-          <Badge variant="outline" className="mb-4 border-violet-400/40 text-violet-200 bg-violet-500/10">
-            <KeyRound size={12} className="mr-1" /> Account recovery
-          </Badge>
           <h2 className="text-3xl font-bold leading-tight mb-4">Locked out? No problem.</h2>
-          <p className="text-muted-foreground">
+          <p>
             Password reset works in local development only for now. The live site cannot
             send the one-time email link it needs yet.
           </p>

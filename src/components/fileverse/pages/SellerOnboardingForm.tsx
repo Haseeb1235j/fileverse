@@ -95,16 +95,16 @@ export function SellerOnboardingForm({ navigate, onCreated, defaultEmail }: Prop
   return (
     <div className="max-w-2xl mx-auto px-4 sm:px-6 py-8">
       <button onClick={() => navigate('/')} className="flex items-center gap-2 mb-6">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center">
-          <FileVerseMark size={20} className="text-white" />
+        <div className="w-8 h-8 rounded-lg fv-gradient-primary flex items-center justify-center">
+          <FileVerseMark size={20} />
         </div>
-        <span className="font-bold text-lg">File<span className="gradient-text">Verse</span></span>
+        <span className="font-bold text-lg">FileVerse</span>
       </button>
 
       <Card className="glass-card p-6 sm:p-8">
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-cyan-500 flex items-center justify-center shadow-[0_0_20px_rgba(124,58,237,0.3)]">
-            <StoreIcon size={24} className="text-white" />
+          <div className="w-12 h-12 rounded-xl fv-gradient-primary flex items-center justify-center">
+            <StoreIcon size={24} />
           </div>
           <div>
             <h1 className="text-2xl font-bold">Become a seller</h1>
@@ -200,11 +200,11 @@ export function SellerOnboardingForm({ navigate, onCreated, defaultEmail }: Prop
             <Button
               type="submit"
               disabled={loading}
-              className="gap-2 bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 shadow-[0_0_20px_rgba(124,58,237,0.3)] flex-1"
+              className="gap-2 flex-1"
             >
               {loading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
                   Creating store…
                 </>
               ) : (

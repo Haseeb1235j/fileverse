@@ -158,12 +158,12 @@ export function MarketplaceSearch({ value, onValueChange, onPickProduct, onPickC
       </div>
 
       {showDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 z-50 glass-card rounded-xl border border-white/10 shadow-2xl overflow-hidden py-1.5 max-h-[26rem] overflow-y-auto fv-scroll">
+        <div className="absolute top-full left-0 right-0 mt-2 z-50 glass-card rounded-xl border border-foreground/10 shadow-2xl overflow-hidden py-1.5 max-h-[26rem] overflow-y-auto fv-scroll">
           {didYouMean && (
             <button
               onMouseEnter={() => setHi(0)}
               onClick={() => activate(0)}
-              className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left ${hi === 0 ? 'bg-primary/10' : 'hover:bg-white/5'}`}
+              className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-left ${hi === 0 ? 'bg-primary/10' : 'hover:bg-foreground/5'}`}
             >
               <WandSparkles size={15} className="text-violet-300 flex-shrink-0" />
               <span className="text-muted-foreground">Did you mean</span>
@@ -174,7 +174,7 @@ export function MarketplaceSearch({ value, onValueChange, onPickProduct, onPickC
 
           {products.length > 0 && (
             <>
-              <div className="px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 flex items-center gap-1.5">
+              <div className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60 flex items-center gap-1.5">
                 <Package size={11} /> Products
               </div>
               {products.map((it, k) => {
@@ -184,11 +184,11 @@ export function MarketplaceSearch({ value, onValueChange, onPickProduct, onPickC
                     key={it.slug}
                     onMouseEnter={() => setHi(i)}
                     onClick={() => activate(i)}
-                    className={`w-full flex items-center gap-3 px-3 py-2 text-left ${hi === i ? 'bg-primary/10' : 'hover:bg-white/5'}`}
+                    className={`w-full flex items-center gap-3 px-3 py-2 text-left ${hi === i ? 'bg-primary/10' : 'hover:bg-foreground/5'}`}
                   >
                     <span
-                      className="w-9 h-9 rounded-md flex-shrink-0 bg-cover bg-center border border-white/10"
-                      style={it.cover ? { backgroundImage: `url(${it.cover})` } : { background: it.gradient || 'linear-gradient(135deg,#312e81,#0e7490)' }}
+                      className="w-9 h-9 rounded-md flex-shrink-0 bg-cover bg-center border border-foreground/10"
+                      style={it.cover ? { backgroundImage: `url(${it.cover})` } : { background: it.gradient || 'linear-gradient(#2f86a8,#2f86a8)' }}
                     />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm font-medium truncate">{it.title}</span>
@@ -203,7 +203,7 @@ export function MarketplaceSearch({ value, onValueChange, onPickProduct, onPickC
 
           {cats.length > 0 && (
             <>
-              <div className="px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60 flex items-center gap-1.5">
+              <div className="px-4 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60 flex items-center gap-1.5">
                 <Tag size={11} /> Categories
               </div>
               {cats.map((c, k) => {
@@ -213,7 +213,7 @@ export function MarketplaceSearch({ value, onValueChange, onPickProduct, onPickC
                     key={c.id}
                     onMouseEnter={() => setHi(i)}
                     onClick={() => activate(i)}
-                    className={`w-full flex items-center gap-2.5 px-4 py-2 text-sm text-left ${hi === i ? 'bg-primary/10' : 'hover:bg-white/5'}`}
+                    className={`w-full flex items-center gap-2.5 px-4 py-2 text-sm text-left ${hi === i ? 'bg-primary/10' : 'hover:bg-foreground/5'}`}
                   >
                     <Tag size={14} className="text-cyan-300 flex-shrink-0" />
                     Browse <span className="font-medium">{c.name}</span>
@@ -223,7 +223,7 @@ export function MarketplaceSearch({ value, onValueChange, onPickProduct, onPickC
             </>
           )}
 
-          <div className="px-4 py-2 mt-1 border-t border-white/[0.06] text-[11px] text-muted-foreground flex items-center gap-1.5">
+          <div className="px-4 py-2 mt-1 border-t border-foreground/[0.06] text-[11px] text-muted-foreground flex items-center gap-1.5">
             <CornerDownLeft size={12} /> Press Enter to search “{value.trim()}”
           </div>
         </div>
