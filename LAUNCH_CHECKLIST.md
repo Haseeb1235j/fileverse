@@ -1,158 +1,57 @@
-# FileVerse — Production Launch Checklist
+# Launch checklist
 
-## ⚠️ Important Warnings
-- **Never paste real secrets into chat or source code.** Use Vercel environment variables only.
-- **Use Stripe test mode first.** Use `sk_test_...` keys and test card `4242 4242 4242 4242`.
-- **Only switch to live keys (`sk_live_...`) after ALL test flows pass.**
+Go through this after following the [deployment guide](DEPLOYMENT_GUIDE.md). The Stripe steps only apply with `PAYMENT_MODE=stripe`. In demo mode, "Buy" completes the purchase straight away.
 
----
+## Setup
 
-## Pre-Deployment (Complete in This Order)
+- [ ] `/api/health` returns `status: ok`
+- [ ] `storage.mode` is `supabase` and `payments.mode` is what you expect
+- [ ] The `product-files` bucket is private
+- [ ] No account in the database uses a published demo password, except the sample buyer and seller on a demo site
+- [ ] No secrets are in the repository
 
-### Step 1: Create PostgreSQL Database
-- [ ] Create PostgreSQL database on Supabase, Neon, or Railway
-- [ ] Copy connection string (`postgresql://...`)
+## Buyer
 
-### Step 2: Create Supabase Storage Buckets
-- [ ] Create bucket `product-covers` (Public)
-- [ ] Create bucket `product-previews` (Public)
-- [ ] Create bucket `product-files` (Private — NO public read)
-- [ ] Create bucket `avatars` (Public)
-- [ ] Create bucket `store-assets` (Public)
+- [ ] The home page and marketplace load and show products
+- [ ] Sign up, sign out and sign in work
+- [ ] The Buy button is enabled after ticking the licence box
+- [ ] Stripe: the test card `4242 4242 4242 4242` completes the payment
+- [ ] The purchase appears in the library with a licence certificate
+- [ ] The downloaded file opens and is the right file
+- [ ] A refund request can be sent
 
-### Step 3: Create Stripe Keys and Webhook Endpoints
-- [ ] Create Stripe account → https://dashboard.stripe.com
-- [ ] Get API keys: `STRIPE_SECRET_KEY` (`sk_test_...`), `STRIPE_PUBLISHABLE_KEY` (`pk_test_...`)
-- [ ] Create checkout webhook endpoint:
-  - URL: `https://yourdomain.com/api/webhooks/stripe`
-  - Events: `checkout.session.completed`, `charge.refunded`
-  - Copy: `STRIPE_WEBHOOK_SECRET` (`whsec_...`)
-- [ ] Create Connect webhook endpoint (recommended):
-  - URL: `https://yourdomain.com/api/webhooks/stripe-connect`
-  - Events: `account.updated`
-  - Copy: `STRIPE_CONNECT_WEBHOOK_SECRET` (`whsec_...`)
-- [ ] Enable Connect in Stripe Dashboard → Settings → Connect
+## Seller
 
-### Step 4: Add ALL Environment Variables in Vercel
-Set ALL of these in Vercel → Project → Settings → Environment Variables:
+- [ ] A new seller can open a store
+- [ ] A cover image and a paid file can be uploaded
+- [ ] A draft can be saved and then submitted for review
+- [ ] Editing an approved product sends it back to review
+- [ ] Sales and earnings are correct after a purchase
+- [ ] Stripe: onboarding completes and the status becomes active
 
-| Variable | Value | Notes |
-|----------|-------|-------|
-| `DATABASE_URL` | `postgresql://...` | From Supabase/Neon |
-| `SESSION_SECRET` | Random 64+ char string | `openssl rand -base64 48` |
-| `APP_URL` | `https://yourdomain.com` | Your production URL |
-| `NODE_ENV` | `production` | |
-| `PAYMENT_MODE` | `stripe` | Or `demo` for testing |
-| `PLATFORM_FEE_PERCENT` | `15` | Platform fee percentage |
-| `STRIPE_SECRET_KEY` | `sk_test_...` | SERVER ONLY — test mode first |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_...` | From checkout webhook |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | `whsec_...` | From Connect webhook |
-| `STRIPE_PUBLISHABLE_KEY` | `pk_test_...` | Public key |
-| `STORAGE_MODE` | `supabase` | Or `local` for testing |
-| `SUPABASE_URL` | `https://xxxxx.supabase.co` | If STORAGE_MODE=supabase |
-| `SUPABASE_ANON_KEY` | `eyJhbGci...` | Public key |
-| `SUPABASE_SERVICE_ROLE_KEY` | `eyJhbGci...` | SERVER ONLY |
-| `MAX_UPLOAD_MB` | `5` | Max cover image upload |
+## Admin
 
-### Step 5: Run Prisma Schema Push + Generate
-- [ ] `DATABASE_URL="postgresql://..." npx prisma db push`
-- [ ] `DATABASE_URL="postgresql://..." npx prisma generate`
+- [ ] A pending product can be approved and then appears in the marketplace
+- [ ] Processing a refund blocks the buyer's download and reverses the seller's earning
+- [ ] Buyers and sellers cannot open the admin page
 
-### Step 6: Seed Production Database
-- [ ] `DATABASE_URL="postgresql://..." bun run scripts/seed-prod.ts` (admin + seller only)
-- [ ] OR: `DATABASE_URL="postgresql://..." SEED_DEMO_DATA=true bun run scripts/seed-prod.ts` (includes demo products)
-- [ ] **Change admin password immediately after first login**
+## Payment webhooks
 
-### Step 7: Deploy
-- [ ] `vercel --prod` (build runs `prisma generate && next build` automatically)
+- [ ] Stripe: a refund made in the Stripe dashboard also marks the purchase as refunded
+- [ ] Stripe: `account.updated` refreshes the seller's status
+- [ ] Sending the same webhook twice does not create a second purchase
 
-### Step 8: Verify /api/health
-- [ ] `curl https://yourdomain.com/api/health` → `status: ok`
-- [ ] Verify `payments.mode` = `stripe` (not `demo`)
-- [ ] Verify `storage.mode` = `supabase` (not `local`)
-- [ ] Verify `database.connected` = `true`
+## Going live with real payments
 
-### Step 9: Run Launch Smoke Test (below)
+- [ ] Everything above passes in test mode
+- [ ] The database has no sample products or sample accounts
+- [ ] Test keys and webhook secrets are replaced with live ones, and the site is redeployed
+- [ ] One real purchase and refund worked
 
----
+## Known limits
 
-## Public Launch Smoke Test Checklist
-
-Run AFTER deployment with `PAYMENT_MODE=stripe` and `STORAGE_MODE=supabase`:
-
-### Buyer Flow
-1. [ ] Open home page → loads
-2. [ ] Sign up as new buyer → account created
-3. [ ] Sign in → redirected to buyer dashboard
-4. [ ] Browse marketplace → products visible
-5. [ ] Open product details → cover image, description, tabs load
-6. [ ] Check license agreement checkbox → Buy button enables
-7. [ ] Click Buy → redirected to Stripe Checkout
-8. [ ] Pay with test card `4242 4242 4242 4242` → payment succeeds
-9. [ ] Redirected to checkout success page → polls for purchase
-10. [ ] Purchase appears in buyer library
-11. [ ] Open license certificate → shows product, seller, license key, restrictions
-12. [ ] Download product → download works, DownloadLog created
-13. [ ] Request refund → refund request created
-
-### Seller Flow
-14. [ ] Sign up as new seller → onboarding form opens
-15. [ ] Fill store details → seller dashboard opens
-16. [ ] Connect Stripe → redirected to Stripe Express onboarding
-17. [ ] Complete Stripe onboarding → return to seller dashboard
-18. [ ] Refresh Stripe Status → status = active
-19. [ ] Create product in Product Builder Studio
-20. [ ] Upload cover image → stored in Supabase
-21. [ ] Upload paid file → stored in private bucket
-22. [ ] Save draft → status = draft
-23. [ ] Submit for review → status = pending
-24. [ ] Check seller earnings → updated correctly
-
-### Admin Flow
-25. [ ] Sign in as admin
-26. [ ] Open moderation → pending product visible
-27. [ ] Approve product → status = approved
-28. [ ] Product appears in marketplace
-29. [ ] Open refund requests → buyer's refund visible
-30. [ ] Process refund → Stripe refund called, purchase reversed
-31. [ ] Buyer download blocked after refund
-32. [ ] Seller earnings reversed
-
-### Connect Webhook
-33. [ ] Stripe sends `account.updated` → seller status auto-syncs
-34. [ ] Seller dashboard shows updated status without manual refresh
-
-### Refund Webhook
-35. [ ] Process refund via Stripe Dashboard directly
-36. [ ] `charge.refunded` webhook received → purchase auto-refunded in DB
-37. [ ] No duplicate entries from webhook retries
-
----
-
-## Switching to Live Mode
-
-Only after ALL test flows pass:
-1. [ ] Replace `sk_test_...` with `sk_live_...` in Vercel env vars
-2. [ ] Replace `pk_test_...` with `pk_live_...` in Vercel env vars
-3. [ ] Update Stripe webhook endpoints if URL changes
-4. [ ] Redeploy: `vercel --prod`
-5. [ ] Test one real purchase with a real card
-
----
-
-## Known Limitations
-
-1. **No email sending** — Password reset is inline (not emailed). Add Resend/SendGrid for production.
-2. **No rate limiting** — Add Upstash Redis for brute-force protection on auth endpoints.
-3. **No virus scanning** — Files are not scanned for malware. Can be added with ClamAV.
-4. **No partial refunds** — Admin refunds are full refunds only.
-5. **No automated affiliate payouts** — Affiliate commissions are tracked but not auto-paid.
-6. **Cannot prevent copying after download** — License terms, secure downloads, logs, and reporting are the protection system. No marketplace can fully control files after download.
-
----
-
-## Rollback Plan
-
-- **Vercel**: Instant rollback via Vercel dashboard → Deployments → "Instant Rollback"
-- **Database**: Restore from Supabase/Neon backup or `pg_restore` from dump
-- **Stripe**: Disable webhook endpoints in Stripe Dashboard to stop purchase creation
+- Password reset is off in production until the site can send email.
+- Uploaded files are not scanned for viruses.
+- Refunds are always for the full amount.
+- Affiliate commissions are recorded but not paid out automatically.
+- Nobody can stop a buyer from copying a file after downloading it. Licence terms, download logs and reports are the protection.
