@@ -4,6 +4,7 @@ import { isStripeConfigured } from '@/lib/stripeService'
 import { getPaymentMode } from '@/lib/payments'
 import { isRazorpayConfigured } from '@/lib/razorpayService'
 import { describeDatabaseConfigProblem } from '@/lib/databaseConfig'
+import { version } from '../../../../package.json'
 
 export const runtime = 'nodejs'
 
@@ -27,7 +28,7 @@ export async function GET() {
   return Response.json({
     status: dbOk ? 'ok' : 'degraded',
     timestamp: new Date().toISOString(),
-    version: '1.0.0',
+    version,
     mode: getPaymentMode() === 'demo' ? 'demo' : 'production',
     database: {
       connected: dbOk,

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
+import { version } from '../../../package.json'
 
 export async function GET() {
   return NextResponse.json({
     name: 'FileVerse API',
-    version: '1.0.0',
+    version,
     mode: 'demo',
     endpoints: [
       '/api/auth/signup',
