@@ -92,3 +92,7 @@ The build uses Next.js standalone output and then runs `scripts/copy-standalone.
 Set production environment variables in the hosting provider rather than committing them. Use PostgreSQL for production, configure payment webhooks for the active payment provider, and use Supabase Storage when `STORAGE_MODE=supabase`.
 
 Do not commit `.env`, `.env.local`, `.next`, `node_modules`, `.vercel`, SQLite databases, or generated TypeScript build info.
+
+## Licence
+
+FileVerse is released under the [MIT Licence](LICENSE). Copyright (c) 2026 Mohammad Haseeb.
