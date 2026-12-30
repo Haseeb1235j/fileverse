@@ -1,6 +1,5 @@
 // FileVerse — Global Digital Products Marketplace
-// Prisma schema — production PostgreSQL.
-// For local SQLite dev, run: bun run db:sqlite (switches provider to sqlite temporarily)
+// Prisma schema — PostgreSQL everywhere. For a local database run: npm run db:start
 
 generator client {
   provider = "prisma-client-js"

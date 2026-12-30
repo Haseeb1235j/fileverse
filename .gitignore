@@ -12,6 +12,8 @@ build/
 !.env.example
 
 # Database/runtime files
+.data/
+.storage/
 prisma/db/
 *.db
 *.db-*
