@@ -1,13 +1,15 @@
 // FileVerse — Storage Service
 // Handles file uploads and downloads for both local (demo) and Supabase (production) modes.
 //
-// STORAGE_MODE=local  → base64 data URLs for covers, simulated paid file paths
+// STORAGE_MODE=local  → base64 data URLs for covers, paid files on local disk (.storage/)
 // STORAGE_MODE=supabase → Supabase Storage buckets for covers, previews, and paid files
 //
 // SECURITY: SUPABASE_SERVICE_ROLE_KEY is only used in this server-side file.
 // It is NEVER exposed to client components.
 
 import { createClient } from '@supabase/supabase-js'
+import { FriendlyError } from './errors'
+import { localFileExists, saveLocalFile } from './localStorage'
 
 // ─── Configuration ───
 
@@ -179,7 +181,7 @@ export async function uploadProductPreview(
 /**
  * Upload a paid product file.
  * - Supabase mode: uploads to `product-files` bucket (PRIVATE — no public URL).
- * - Local mode: stores path only (simulated — no actual file).
+ * - Local mode: writes the file under .storage/ (development only).
  *
  * SECURITY: This function NEVER returns a public URL for paid files.
  * Downloads must go through createSignedDownloadUrl() after purchase verification.
@@ -191,8 +193,11 @@ export async function uploadPaidProductFile(
   productId: string,
 ): Promise<UploadResult> {
   const fileSize = file.length
+  if (!validateFileType(mimeType || 'application/octet-stream', 'file')) {
+    throw new FriendlyError('INVALID_FILE_TYPE', `File type ${mimeType} is not allowed.`, 400)
+  }
   if (!validateFileSize(fileSize, 100)) {
-    throw new Error(`File too large: ${(fileSize / 1024 / 1024).toFixed(1)}MB. Max: 100MB.`)
+    throw new FriendlyError('FILE_TOO_LARGE', `File too large: ${(fileSize / 1024 / 1024).toFixed(1)}MB. Max: 100MB.`, 400)
   }
 
   if (STORAGE_MODE === 'supabase') {
@@ -215,15 +220,43 @@ export async function uploadPaidProductFile(
     }
   }
 
-  // Local/demo mode: simulated path only
+  // Local mode: keep the real file on disk so the download works end to end.
+  // Serverless hosts have no lasting disk, so refuse rather than lose the file.
+  if (process.env.VERCEL) {
+    throw new FriendlyError('STORAGE_NOT_CONFIGURED', 'File storage is not set up on this site yet, so files cannot be uploaded.', 503)
+  }
+  const ext = (fileName.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
+  const path = `local:${productId}/paid-${Date.now()}.${ext}`
+  await saveLocalFile(path, file)
   return {
     url: null,
-    path: `local:${productId}/paid-${Date.now()}`,
+    path,
     bucket: 'product-files',
     fileName,
     fileSize,
     mimeType,
   }
+}
+
+// ─── Path ownership ───
+// Every upload lives under the uploading seller's id. Saving a product checks
+// this, so nobody can attach another seller's private file to their listing.
+
+export function sellerUploadFolder(sellerId: string, productId: string): string {
+  const safe = productId.replace(/[^a-zA-Z0-9_-]/g, '') || 'product'
+  return `${sellerId}/${safe}`
+}
+
+export function isPathOwnedBySeller(filePath: string, sellerId: string): boolean {
+  const path = filePath.replace(/^local:/, '')
+  return path.startsWith(`${sellerId}/`) && !path.split('/').includes('..')
+}
+
+/** True when a paid file can really be delivered to a buyer. */
+export async function isPaidFileAvailable(filePath: string | null): Promise<boolean> {
+  if (!filePath) return false
+  if (STORAGE_MODE === 'supabase') return !filePath.startsWith('local:') && !filePath.startsWith('/')
+  return localFileExists(filePath)
 }
 
 // ─── Direct-to-Supabase uploads (signed upload URLs) ───
@@ -287,13 +320,8 @@ export async function createSignedDownloadUrl(
     }
   }
 
-  // Local/demo mode: return simulated URL
-  return {
-    signedUrl: `demo://localhost/${filePath}`,
-    expiresIn,
-    fileName: filePath.split('/').pop() || 'download',
-    fileSize: null,
-  }
+  // Local files are streamed by GET /api/purchases/[id]/download instead.
+  throw new Error('Signed URLs are only available when STORAGE_MODE=supabase')
 }
 
 /**

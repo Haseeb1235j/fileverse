@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { errorResponse, jsonResponse, FriendlyError } from '@/lib/errors'
 import { requireSeller } from '@/lib/auth'
-import { uploadProductCover } from '@/lib/storageService'
+import { uploadProductCover, sellerUploadFolder } from '@/lib/storageService'
 
 export const runtime = 'nodejs'
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     if (!productId) throw new FriendlyError('MISSING_PRODUCT', 'Product ID required.', 400)
 
     const buffer = Buffer.from(await file.arrayBuffer())
-    const result = await uploadProductCover(buffer, file.name, file.type, productId)
+    const result = await uploadProductCover(buffer, file.name, file.type, sellerUploadFolder(seller.id, productId))
 
     return jsonResponse({
       url: result.url,

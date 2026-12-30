@@ -177,19 +177,14 @@ export function BuyerDashboardPage({ navigate }: Props) {
                           className="gap-1"
                           onClick={async () => {
                             try {
-                              const r = await apiPost<{ fileName: string; message: string; signedUrl: string | null; simulated: boolean }>(`/api/purchases/${p.id}/download`)
-                              if (r.signedUrl) {
-                                // Real signed URL (Supabase mode) — trigger the actual download
-                                const a = document.createElement('a')
-                                a.href = r.signedUrl
-                                a.download = r.fileName || 'download'
-                                document.body.appendChild(a)
-                                a.click()
-                                a.remove()
-                                toast({ title: 'Downloading…', description: `${r.fileName} — link expires in 60 seconds.` })
-                              } else {
-                                toast({ title: 'Download ready', description: r.message })
-                              }
+                              const r = await apiPost<{ fileName: string | null; signedUrl: string }>(`/api/purchases/${p.id}/download`)
+                              const a = document.createElement('a')
+                              a.href = r.signedUrl
+                              a.download = r.fileName || 'download'
+                              document.body.appendChild(a)
+                              a.click()
+                              a.remove()
+                              toast({ title: 'Downloading…', description: r.fileName || 'Your file' })
                             } catch (e) {
                               toast({ title: 'Download failed', description: e instanceof Error ? e.message : '', variant: 'destructive' })
                             }

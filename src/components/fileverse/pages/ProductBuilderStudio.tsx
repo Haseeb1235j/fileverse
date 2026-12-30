@@ -124,7 +124,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
   })
   const [imageUrlInput, setImageUrlInput] = useState('')
 
-  // Paid file fields (demo mode — simulated)
+  // Paid file fields
   const [paidFileName, setPaidFileName] = useState(editingProduct?.paidFileName || '')
   const [paidFileSize, setPaidFileSize] = useState(editingProduct?.paidFileSize || 0)
   const [paidFilePath, setPaidFilePath] = useState(editingProduct?.paidFilePath || '')
@@ -205,7 +205,7 @@ export function ProductBuilderStudio({ onClose, onSaved, editingProduct, storeNa
       readmePreview: previewType === 'readme' ? readmePreview : undefined,
       demoAvailable: previewType !== 'none',
       paidFileName: paidFileName || undefined,
-      paidFilePath: paidFilePath || (paidFileName ? `/product-files/${slug || slugify(title)}.zip` : undefined),
+      paidFilePath: paidFilePath || undefined,
       paidFileSize: paidFileSize || undefined,
       paidFileType: paidFileType || (paidFileName ? 'application/zip' : undefined),
       status,

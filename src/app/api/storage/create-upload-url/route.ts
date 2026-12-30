@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { errorResponse, jsonResponse, FriendlyError } from '@/lib/errors'
 import { requireSeller } from '@/lib/auth'
 import {
-  createSignedUploadUrl, getStorageMode, validateFileType,
+  createSignedUploadUrl, getStorageMode, sellerUploadFolder, validateFileType,
   type StorageBucket,
 } from '@/lib/storageService'
 
@@ -35,7 +35,7 @@ const KINDS: Record<string, { bucket: StorageBucket; maxMB: number; check: (mime
 // In local storage mode the client falls back to the legacy FormData routes.
 export async function POST(req: NextRequest) {
   try {
-    await requireSeller()
+    const { seller } = await requireSeller()
 
     if (getStorageMode() !== 'supabase') {
       return jsonResponse({ mode: 'local' })
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     }
 
     const ext = (fileName.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin'
-    const path = `${productId}/${rule.prefix}-${Date.now()}.${ext}`
+    const path = `${sellerUploadFolder(seller.id, productId)}/${rule.prefix}-${Date.now()}.${ext}`
     const result = await createSignedUploadUrl(rule.bucket, path)
 
     return jsonResponse({

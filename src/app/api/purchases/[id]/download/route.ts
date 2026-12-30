@@ -3,77 +3,68 @@ import { db } from '@/lib/db'
 import { errorResponse, jsonResponse, FriendlyError } from '@/lib/errors'
 import { getCurrentUser } from '@/lib/auth'
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics'
-import { createSignedDownloadUrl, getStorageMode } from '@/lib/storageService'
+import { createSignedDownloadUrl, getStorageMode, isPaidFileAvailable } from '@/lib/storageService'
+import { readLocalFile } from '@/lib/localStorage'
 
 export const runtime = 'nodejs'
 
 interface Params { params: Promise<{ id: string }> }
 
 /**
- * Create-signed-download equivalent.
- *
- * Flow:
- * 1. Verify logged-in user.
- * 2. Verify purchase exists.
- * 3. Verify purchase belongs to current user.
- * 4. Verify purchase status is paid (not refunded/failed/disputed).
- * 5. Generate short-lived signed URL (demo: simulated token).
- * 6. Log the download with buyer info, license key, IP, user agent.
- * 7. Return signed URL (or demo message).
+ * Every rule that decides whether this user may have this file.
+ * Used by both handlers below, so the two can never disagree.
+ */
+async function authorizeDownload(purchaseId: string) {
+  const { profile } = await getCurrentUser()
+  if (!profile) throw new FriendlyError('UNAUTHORIZED', 'Please sign in.', 401)
+
+  const purchase = await db.purchase.findUnique({
+    where: { id: purchaseId },
+    include: {
+      product: { include: { files: true } },
+      refundRequest: true,
+      licenseKey: true,
+    },
+  })
+  if (!purchase) throw new FriendlyError('NOT_FOUND', 'Purchase not found.', 404)
+
+  // Admins may download any purchase
+  if (purchase.buyerId !== profile.id && profile.role !== 'admin') {
+    throw new FriendlyError('FORBIDDEN', 'Not your purchase.', 403)
+  }
+  if (purchase.paymentStatus !== 'paid') {
+    throw new FriendlyError('NOT_PAID', 'This purchase is not paid.', 400)
+  }
+  if (purchase.refundRequest && purchase.refundRequest.status === 'approved') {
+    throw new FriendlyError('REFUNDED', 'Downloads are disabled for refunded purchases.', 400)
+  }
+
+  const paidFile = purchase.product.files.find((f) => !f.isPreview)
+  if (!paidFile || !(await isPaidFileAvailable(paidFile.filePath))) {
+    throw new FriendlyError('NO_FILE', 'The seller has not uploaded a downloadable file for this product.', 404)
+  }
+  return { profile, purchase, paidFile, filePath: paidFile.filePath as string }
+}
+
+/**
+ * Verify the purchase, log the download, and return a URL for the file.
+ * Supabase mode: a signed URL to the private bucket, valid for 60 seconds.
+ * Local mode: the GET handler below, which repeats every check.
  */
 export async function POST(req: NextRequest, { params }: Params) {
   try {
     const { id } = await params
-    const { profile } = await getCurrentUser()
-    if (!profile) throw new FriendlyError('UNAUTHORIZED', 'Please sign in.', 401)
+    const { profile, purchase, paidFile, filePath } = await authorizeDownload(id)
 
-    // 2. Verify purchase exists
-    const purchase = await db.purchase.findUnique({
-      where: { id },
-      include: {
-        product: { include: { files: true } },
-        refundRequest: true,
-        licenseKey: true,
-      },
-    })
-    if (!purchase) throw new FriendlyError('NOT_FOUND', 'Purchase not found.', 404)
-
-    // 3. Verify purchase belongs to current user (admin can download any)
-    if (purchase.buyerId !== profile.id && profile.role !== 'admin') {
-      throw new FriendlyError('FORBIDDEN', 'Not your purchase.', 403)
-    }
-
-    // 4. Verify purchase status is paid
-    if (purchase.paymentStatus !== 'paid') {
-      throw new FriendlyError('NOT_PAID', 'This purchase is not paid.', 400)
-    }
-    if (purchase.refundRequest && purchase.refundRequest.status === 'approved') {
-      throw new FriendlyError('REFUNDED', 'Downloads are disabled for refunded purchases.', 400)
-    }
-
-    // 5. Find the paid file
-    const paidFile = purchase.product.files.find((f) => !f.isPreview)
-    if (!paidFile) throw new FriendlyError('NO_FILE', 'No downloadable file available.', 404)
-
-    // 6. Generate signed URL (Supabase: real signed URL; Local: simulated)
-    const storageMode = getStorageMode()
-    let signedUrl: string | null = null
-    let expiresInSeconds = 60
-
-    if (storageMode === 'supabase' && paidFile.filePath && !paidFile.filePath.startsWith('local:')) {
-      // Production: generate real Supabase signed URL from private bucket
-      const result = await createSignedDownloadUrl(paidFile.filePath, (paidFile.storageBucket as 'product-files') || 'product-files', 60)
+    let signedUrl = `/api/purchases/${purchase.id}/download`
+    let expiresAt: string | null = null
+    if (getStorageMode() === 'supabase') {
+      const result = await createSignedDownloadUrl(filePath, (paidFile.storageBucket as 'product-files') || 'product-files', 60)
       signedUrl = result.signedUrl
-      expiresInSeconds = result.expiresIn
+      expiresAt = new Date(Date.now() + result.expiresIn * 1000).toISOString()
     }
 
-    const expiresAt = new Date(Date.now() + expiresInSeconds * 1000)
-    const token = `${purchase.id}.${paidFile.id}.${Date.now().toString(36)}`
-
-    // 7. Log the download
-    const userAgent = req.headers.get('user-agent') || null
     const forwarded = req.headers.get('x-forwarded-for')
-    const ipAddress = forwarded ? forwarded.split(',')[0].trim() : null
     await db.downloadLog.create({
       data: {
         buyerId: profile.id,
@@ -81,29 +72,45 @@ export async function POST(req: NextRequest, { params }: Params) {
         purchaseId: purchase.id,
         fileId: paidFile.id,
         licenseKey: purchase.licenseKey?.key || null,
-        ipAddress,
-        userAgent,
+        ipAddress: forwarded ? forwarded.split(',')[0].trim() : null,
+        userAgent: req.headers.get('user-agent') || null,
       },
     })
-
-    // Bump download count
     await db.product.update({
       where: { id: purchase.productId },
       data: { downloadCount: { increment: 1 } },
     })
-
     await trackEvent({ event: AnalyticsEvents.DOWNLOAD_CLICK, userId: profile.id, entityType: 'purchase', entityId: id })
 
     return jsonResponse({
-      simulated: !signedUrl,
-      signedUrl,  // null in demo mode, real URL in Supabase mode
+      signedUrl,
       fileName: paidFile.fileName,
       fileSize: paidFile.fileSize,
-      token,
-      expiresAt: expiresAt.toISOString(),
-      message: signedUrl
-        ? 'Secure download link generated. This link expires in 60 seconds.'
-        : 'Demo download simulated. In production, FileVerse generates a secure signed download link from private Supabase Storage.',
+      expiresAt,
+      message: 'Your download is ready.',
+    })
+  } catch (e) {
+    return errorResponse(e)
+  }
+}
+
+/** Stream a locally stored file. Only used when STORAGE_MODE=local. */
+export async function GET(_req: NextRequest, { params }: Params) {
+  try {
+    const { id } = await params
+    if (getStorageMode() === 'supabase') throw new FriendlyError('NOT_FOUND', 'Not found.', 404)
+    const { paidFile, filePath } = await authorizeDownload(id)
+
+    const data = await readLocalFile(filePath)
+    const fileName = encodeURIComponent(paidFile.fileName || 'download')
+    return new Response(new Uint8Array(data), {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(data.length),
+        'Content-Disposition': `attachment; filename*=UTF-8''${fileName}`,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
     })
   } catch (e) {
     return errorResponse(e)

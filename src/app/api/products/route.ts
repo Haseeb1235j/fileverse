@@ -10,6 +10,7 @@ import {
   countExternalLinks,
 } from '@/lib/safety'
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics'
+import { isPathOwnedBySeller } from '@/lib/storageService'
 
 export const runtime = 'nodejs'
 
@@ -121,6 +122,9 @@ export async function POST(req: NextRequest) {
     const paidFileType = body.paidFileType ? String(body.paidFileType) : null
     const demoAvailable = body.demoAvailable === true || (previewType !== null && previewType !== 'none')
 
+    if (paidFilePath && !isPathOwnedBySeller(paidFilePath, seller.id)) {
+      throw new FriendlyError('INVALID_FILE', 'Please upload the product file again.', 400)
+    }
     if (!title) throw new FriendlyError('MISSING_TITLE', 'Title is required.', 400)
     if (title.length < 6) throw new FriendlyError('SHORT_TITLE', 'Title must be at least 6 characters.', 400)
     if (!description) throw new FriendlyError('MISSING_DESCRIPTION', 'Description is required.', 400)
@@ -148,7 +152,7 @@ export async function POST(req: NextRequest) {
     // Compute listing quality score
     const qualityScore = computeListingQuality({
       title, shortDescription, description, category, coverImageUrl, coverGradient,
-      tags, demoAvailable, licenseType, hasPaidFile: !!paidFileName,
+      tags, demoAvailable, licenseType, hasPaidFile: !!paidFilePath,
     })
 
     const product = await db.product.create({
@@ -187,14 +191,14 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Auto-create ProductFile records if paid file info is provided
-    if (paidFileName) {
+    // Record the downloadable file, but only when one was really uploaded
+    if (paidFileName && paidFilePath) {
       await db.productFile.create({
         data: {
           productId: product.id,
           sellerId: seller.id,
           fileName: paidFileName,
-          filePath: paidFilePath || `/product-files/${slug}.zip`,
+          filePath: paidFilePath,
           mimeType: paidFileType || 'application/zip',
           fileSize: paidFileSize || null,
           isPreview: false,
@@ -274,6 +278,12 @@ export async function PATCH(req: NextRequest) {
       throw new FriendlyError('FORBIDDEN', 'Not your product.', 403)
     }
 
+    // Unchanged paths are allowed so products saved before this check still work
+    if (body.paidFilePath && body.paidFilePath !== product.paidFilePath
+      && !isPathOwnedBySeller(String(body.paidFilePath), product.sellerId)) {
+      throw new FriendlyError('INVALID_FILE', 'Please upload the product file again.', 400)
+    }
+
     const data: Record<string, unknown> = {}
     // Standard fields
     for (const k of ['title', 'shortDescription', 'description', 'category', 'productType', 'price', 'licenseType', 'refundPolicy', 'coverImageUrl', 'previewUrl']) {
@@ -316,7 +326,7 @@ export async function PATCH(req: NextRequest) {
       tags: tagsArr,
       demoAvailable: !!merged.demoAvailable,
       licenseType: String(merged.licenseType || 'personal'),
-      hasPaidFile: !!merged.paidFileName,
+      hasPaidFile: !!merged.paidFilePath,
     })
 
     const updated = await db.product.update({ where: { id }, data })
@@ -324,13 +334,13 @@ export async function PATCH(req: NextRequest) {
     // Keep the downloadable ProductFile record in sync when a paid file is
     // attached during an edit (POST creates it on first save; PATCH must too,
     // otherwise buyers of edited products get NO_FILE on download).
-    if (updated.paidFileName) {
+    if (updated.paidFileName && updated.paidFilePath) {
       const existingFile = await db.productFile.findFirst({
         where: { productId: id, isPreview: false },
       })
       const fileData = {
         fileName: updated.paidFileName,
-        filePath: updated.paidFilePath || `/product-files/${updated.slug}.zip`,
+        filePath: updated.paidFilePath,
         mimeType: updated.paidFileType || 'application/zip',
         fileSize: updated.paidFileSize || null,
       }
@@ -340,7 +350,7 @@ export async function PATCH(req: NextRequest) {
         await db.productFile.create({
           data: {
             productId: id,
-            sellerId: seller.id,
+            sellerId: updated.sellerId,
             ...fileData,
             isPreview: false,
             storageBucket: 'product-files',

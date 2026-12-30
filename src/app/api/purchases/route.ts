@@ -5,6 +5,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { generateReceiptNumber } from '@/lib/finance'
 import { generateLicenseKey } from '@/lib/license'
 import { trackEvent, AnalyticsEvents } from '@/lib/analytics'
+import { isPaidFileAvailable } from '@/lib/storageService'
 
 export const runtime = 'nodejs'
 
@@ -57,6 +58,11 @@ export async function POST(req: NextRequest) {
       where: { buyerId: profile.id, productId, paymentStatus: 'paid' },
     })
     if (existing) throw new FriendlyError('ALREADY_OWNED', 'You already own this product.', 409)
+
+    const paidFile = product.files.find((f) => !f.isPreview)
+    if (!paidFile || !(await isPaidFileAvailable(paidFile.filePath))) {
+      throw new FriendlyError('NO_FILE', 'This product does not have a downloadable file yet.', 400)
+    }
 
     await trackEvent({ event: AnalyticsEvents.CHECKOUT_START, userId: profile.id, entityType: 'product', entityId: productId })
 

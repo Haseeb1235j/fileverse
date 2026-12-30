@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { errorResponse, jsonResponse, FriendlyError } from '@/lib/errors'
 import { requireSeller } from '@/lib/auth'
-import { uploadPaidProductFile } from '@/lib/storageService'
+import { uploadPaidProductFile, sellerUploadFolder } from '@/lib/storageService'
 
 export const runtime = 'nodejs'
 
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     if (!productId) throw new FriendlyError('MISSING_PRODUCT', 'Product ID required.', 400)
 
     const buffer = Buffer.from(await file.arrayBuffer())
-    const result = await uploadPaidProductFile(buffer, file.name, file.type, productId)
+    const result = await uploadPaidProductFile(buffer, file.name, file.type, sellerUploadFolder(seller.id, productId))
 
     // SECURITY: Do NOT return url — paid files are private.
     // Only return path, fileName, fileSize for DB storage.
