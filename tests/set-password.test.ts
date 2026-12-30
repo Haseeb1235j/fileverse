@@ -26,7 +26,7 @@ describe('setting a password from the terminal', () => {
 
   it('refuses a short password and keeps the old one', async () => {
     const user = await createUser()
-    await expect(setPassword(user.email, 'eightchr')).rejects.toThrow('at least 9')
+    await expect(setPassword(user.email, 'ninechars')).rejects.toThrow('at least 10')
     expect(await signIn(user.email, PASSWORD)).toBe(200)
   })
 
